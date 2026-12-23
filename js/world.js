@@ -281,6 +281,7 @@ export function createWorld({ canvas, stage, childEl, familyEl, still }) {
 
   const world = {
     get size() { return { W, H, halfW: VIEW_H / 2 * W / H, halfH: VIEW_H / 2 }; },
+    get flying() { return loose.length > 0; },
     resize(w, h) { W = w; H = h; dpr = Math.min(devicePixelRatio || 1, W < 700 ? 2 : 1.75); renderer.setPixelRatio(dpr); renderer.setSize(w, h); css.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); },
     pointer(x, y) { mouse.set(x / W * 2 - 1, 1 - y / H * 2); },
     overPig(x, y) { ray.setFromCamera(v.set(x / W * 2 - 1, 1 - y / H * 2, 0), camera); return ray.intersectObject(pig.hit).length > 0; },

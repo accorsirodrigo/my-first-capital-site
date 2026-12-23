@@ -172,6 +172,10 @@ function frame(ms) {
     if (['open', 'balance', 'bonus', 'tip'].includes(p.name) && child.ui.tab !== 'home') child.go('home');
     for (const s of scenes) s.el.classList.toggle('on', s.pose === p.name);
   }
+  // Com os celulares parados, o HTML do app vai para CIMA do canvas. O furo transparente só é
+  // necessário enquanto há moedas voando, e em algumas placas de vídeo ele aparece preto ao digitar.
+  const resting = demoOn && !world.flying && scrollNow === goal && Math.abs(scrollNow - $('#experimente').offsetTop) < 2 && Math.abs(focusNow - focus) < 0.004;
+  root.classList.toggle('app-top', resting);
   const box = $('#familia').getBoundingClientRect(), covered = box.top <= 0 && box.bottom >= innerHeight;
   root.classList.toggle('night', (demoOn || p.name === 'end') && !(box.top < 40 && box.bottom > 40));
   const sky = `linear-gradient(${p.top},${p.bot})`; if (sky !== lastSky) $('#sky').style.background = lastSky = sky;
