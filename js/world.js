@@ -200,7 +200,7 @@ function makePhone(el, color, parts) {
   const hole = new THREE.Mesh(new THREE.ShapeGeometry(rounded(w, h, r), 12), new THREE.MeshBasicMaterial({ color: 0, opacity: 0, transparent: false, blending: THREE.NoBlending }));
   hole.material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace(/}\s*$/, 'gl_FragColor = vec4(0.0); }'); };
   front.add(hole); const panel = new THREE.Mesh(slab(w + 0.03, h + 0.03, r, 0.03), flat('#5a3a5c')); panel.position.z = -0.012; front.add(panel);
-  const css = new CSS3DObject(el); css.scale.setScalar(S); front.add(css);
+  const css = new CSS3DObject(el); css.matrixAutoUpdate = false; // posicionado em placeScreens()
   // moldura
   const frame = layer('frame');
   frame.add(new THREE.Mesh(slab(w + B * 2, h + B * 2, r + B, 0.12, rounded(w - 0.012, h - 0.012, r, THREE.Path)), toon(PLUM))); frame.children[0].position.z = 0.03;
@@ -229,7 +229,7 @@ function makePhone(el, color, parts) {
     return { ...p, i, group: c, home: new THREE.Vector3((p.x + p.w / 2 - 180) * S, (370 - p.y - p.h / 2) * S, 0) };
   });
   return {
-    group: g, css, el,
+    group: g, css, el, front,
     explode(hw, docks, t) {
       layers.frame.position.z = hw * 0.45; layers.board.position.z = -hw * 0.75; layers.shell.position.z = -hw * 1.5;
       layers.board.visible = hw > 0.002;
@@ -271,6 +271,16 @@ export function createWorld({ canvas, stage, childEl, familyEl, still }) {
   const planet = makePlanet(), pig = makePig(), clouds = makeClouds();
   pig.group.position.y = R - 0.03; planet.pivot.add(pig.group); scene.add(planet.group, clouds);
   const A = makePhone(childEl, '#3f9cf2', UI_PARTS), B = makePhone(familyEl, '#ffc93a', []); scene.add(A.group, B.group);
+  // As telas HTML vivem numa cópia da cena ampliada para px (1 unidade = zoom px). A imagem é a mesma,
+  // mas a escala do elemento fica perto de 1. Com a escala original (0,006) o Chrome engrossa o cursor
+  // de texto para compensar e ele vira um bloco preto de mais de 100 px sobre o campo.
+  const cssScene = new THREE.Scene(), cssCamera = new THREE.PerspectiveCamera(), toPx = new THREE.Matrix4(), toUnits = new THREE.Matrix4().makeScale(S, S, S);
+  cssScene.add(A.css, B.css);
+  const placeScreens = () => {
+    const zoom = H / 2 * camera.projectionMatrix.elements[5] / CAM; toPx.makeScale(zoom, zoom, zoom);
+    cssCamera.copy(camera); cssCamera.position.multiplyScalar(zoom); cssCamera.updateMatrixWorld();
+    for (const ph of [A, B]) { ph.css.matrix.multiplyMatrices(toPx, ph.front.matrixWorld).multiply(toUnits); ph.css.matrixWorldNeedsUpdate = true; }
+  };
   const starPos = new Float32Array(260 * 3); for (let i = 0; i < 260; i++) starPos.set([(Math.sin(i * 91.7) * 43758.5 % 1) * 13, (Math.sin(i * 47.3) * 24634.6 % 1) * 6.5, -4], i * 3);
   const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(starPos, 3)), new THREE.PointsMaterial({ color: '#ffe9a8', size: 0.055, transparent: true })); scene.add(stars);
   const spare = [], loose = [];
@@ -281,7 +291,6 @@ export function createWorld({ canvas, stage, childEl, familyEl, still }) {
 
   const world = {
     get size() { return { W, H, halfW: VIEW_H / 2 * W / H, halfH: VIEW_H / 2 }; },
-    get flying() { return loose.length > 0; },
     resize(w, h) { W = w; H = h; dpr = Math.min(devicePixelRatio || 1, W < 700 ? 2 : 1.75); renderer.setPixelRatio(dpr); renderer.setSize(w, h); css.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); },
     pointer(x, y) { mouse.set(x / W * 2 - 1, 1 - y / H * 2); },
     overPig(x, y) { ray.setFromCamera(v.set(x / W * 2 - 1, 1 - y / H * 2, 0), camera); return ray.intersectObject(pig.hit).length > 0; },
@@ -332,7 +341,7 @@ export function createWorld({ canvas, stage, childEl, familyEl, still }) {
         }
         if (dead) { drop(o.c); loose.splice(i, 1); }
       }
-      renderer.render(scene, camera); css.render(scene, camera);
+      renderer.render(scene, camera); placeScreens(); css.render(cssScene, cssCamera);
       // aparelho fraco: baixa a resolução em vez de travar
       const gap = time - last; last = time; slow = gap > 0.034 && gap < 0.3 ? slow + 1 : Math.max(0, slow - 1);
       if (slow > 45 && dpr > 1) { dpr = Math.max(1, dpr - 0.4); renderer.setPixelRatio(dpr); slow = 0; }
