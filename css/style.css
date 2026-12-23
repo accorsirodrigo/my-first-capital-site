@@ -90,10 +90,15 @@ summary::-webkit-details-marker{display:none}summary::after{content:"+";position
   .who button{border:0;background:none;color:inherit;font:800 15px Jakarta;min-height:44px;padding:0 20px;border-radius:22px;cursor:pointer;position:relative}
   .who [aria-pressed=true]{background:#fff;color:var(--ink)}
   .who .ping::after{content:"";position:absolute;top:6px;right:8px;width:12px;height:12px;border-radius:50%;background:var(--gold)}
-  .cycle{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:52px}.split{grid-template-columns:minmax(0,1fr)}
+  /* passos na vertical: linha com bolinha na horizontal parece um slider no toque */
+  .cycle{grid-template-columns:minmax(0,1fr);counter-reset:n;margin-top:36px}
+  .cycle li{counter-increment:n;border:0;padding:8px 0 34px 66px}
+  .cycle li::before{content:counter(n);top:0;width:46px;height:46px;background:var(--c);border:0;color:var(--ink);font:400 24px/46px Bagel,sans-serif;text-align:center}
+  .cycle li:last-child::before{color:#fff}
+  .cycle li:not(:last-child)::after{content:"";position:absolute;left:21px;top:54px;bottom:8px;border-left:4px dotted #42234340}
+  .split{grid-template-columns:minmax(0,1fr)}
 }
-@media(max-width:600px){.top nav a:not(.btn){display:none}.cycle,dl{grid-template-columns:minmax(0,1fr)}.cycle{row-gap:44px}.btn{min-height:50px;padding:0 17px;font-size:15px}.brand{font-size:18px!important;gap:8px}
-  .cycle li{padding-top:28px}}
+@media(max-width:600px){.top nav a:not(.btn){display:none}dl{grid-template-columns:minmax(0,1fr)}.btn{min-height:50px;padding:0 17px;font-size:15px}.brand{font-size:18px!important;gap:8px}}
 @media(max-height:620px) and (min-aspect-ratio:11/10){h1{font-size:40px}h2{font-size:34px}.pin{padding-top:64px;padding-bottom:12px}#tasks span{display:none}#tasks{margin:12px 0;gap:6px}}
 
 @media(max-aspect-ratio:11/10) and (max-height:720px){[data-pose=grow] .copy>p{display:none}.calc output{font-size:26px;padding-bottom:0}}

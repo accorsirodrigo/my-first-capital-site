@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { coinValue, createEconomy, fc, growth, maskAmount } from '../js/economy.js';
+import { COIN_VALUE, createEconomy, fc, growth, maskAmount } from '../js/economy.js';
 
 test('pedido trava o valor no disponível, mas não debita o saldo', () => {
   const e = createEconomy();
@@ -60,11 +60,14 @@ test('juros compostos batem com o exemplo do onboarding (5% → 179 FC em 12 mes
   assert.equal(Math.floor(g[12]), 179);
 });
 
-test('torre de moedas sempre cabe na cena', () => {
-  for (let r = 1; r <= 20; r++) {
-    const max = growth(100, r, 12)[12];
-    assert.ok(max / coinValue(max) <= 26);
+test('mais bônus nunca diminui a pilha de nenhum mês, e a maior cabe na cena (37 moedas)', () => {
+  let before = growth(100, 1, 12);
+  for (let r = 2; r <= 20; r++) {
+    const now = growth(100, r, 12);
+    now.forEach((v, m) => assert.ok(v / COIN_VALUE >= before[m] / COIN_VALUE));
+    before = now;
   }
+  assert.ok(before[12] / COIN_VALUE <= 37);
 });
 
 test('máscara de valor trata dígitos como centavos', () => {

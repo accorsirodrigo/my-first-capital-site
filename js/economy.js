@@ -20,10 +20,8 @@ export function growth(principal, ratePct, months) {
   return Array.from({ length: months + 1 }, (_, m) => round2(principal * (1 + ratePct / 100) ** m));
 }
 
-/** Quanto vale cada moeda da pilha para a torre mais alta caber na cena. */
-export function coinValue(maxAmount, maxCoins = 26) {
-  return [5, 10, 20, 25, 50, 100].find((v) => maxAmount / v <= maxCoins) ?? 200;
-}
+/** Valor fixo de cada moeda das pilhas. Não pode variar com a taxa: a pilha encolheria enquanto o saldo sobe. */
+export const COIN_VALUE = 25;
 
 export function createEconomy({ now = () => new Date() } = {}) {
   const daysAgo = (d, h, m) => { const t = now(); t.setDate(t.getDate() - d); t.setHours(h, m, 0, 0); return t; };

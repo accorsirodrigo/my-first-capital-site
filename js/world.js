@@ -146,7 +146,7 @@ function makePig() {
 }
 
 /* ---------- Planeta e torres ---------- */
-const R = 3, MONTHS = 13, MAX_COINS = 27, CR = 0.125, CH = 0.062;
+const R = 3, MONTHS = 13, MAX_COINS = 37, CR = 0.088, CH = 0.062;
 function makePlanet() {
   const g = new THREE.Group();
   const map = canvasTex(2048, 1024, (c, w, h) => {
@@ -174,7 +174,7 @@ function makePlanet() {
       for (let m = 0; m < MONTHS; m++) {
         const goal = target[m] * smooth(reveal * 2.2 - m * 0.09);
         now[m] = still ? goal : damp(now[m], goal, 7, dt);
-        const a = 0.13 - m * 0.092;
+        const a = 0.07 - m * 0.061;
         for (let i = 0; i < MAX_COINS && i < now[m] - 0.02; i++) {
           const frac = Math.min(1, now[m] - i), y = R + CH * (i + frac / 2); // a última moeda é uma fração
           o.position.set(Math.sin(-a) * y, Math.cos(a) * y, 0.1 + Math.sin(i * 2.3 + m) * 0.012);

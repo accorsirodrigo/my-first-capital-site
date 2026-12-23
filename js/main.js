@@ -1,4 +1,4 @@
-import { createEconomy, coinValue, fc, growth } from './economy.js';
+import { COIN_VALUE, createEconomy, fc, growth } from './economy.js';
 import { installPager } from './pager.js';
 import { icon } from './icons.js';
 import { createChildPhone, createFamilyPhone } from './phones.js';
@@ -77,17 +77,17 @@ mark();
 
 /* ---------- Calculadora de paciência ---------- */
 const rate = $('#rate'), months = $('#months');
-let plantGrow = 1;
+let plantGrow = 1, roll = 0, rollNow = 0; // roll: o planeta gira para a pilha mais alta ficar em pé e caber na tela
 function calc() {
   const r = +rate.value, m = +months.value, g = growth(100, r, m), last = g[m];
-  const value = coinValue(growth(100, r, 12)[12]);
   rate.style.setProperty('--v', `${(r - 1) / 19 * 100}%`); months.style.setProperty('--v', `${(m - 1) / 11 * 100}%`);
   $('#rate-v').textContent = `${r}%`; $('#months-v').textContent = m === 1 ? '1 mês' : `${m} meses`;
   const out = $('#calc-out'); out.textContent = fc(last);
   const note = document.createElement('small'); note.textContent = `eram ${fc(100)}. A espera rendeu ${fc(last - 100)}.`; out.append(note);
-  $('#coin-note').textContent = `Cada moeda na pilha vale FC ${value}. Uma pilha por mês.`;
+  $('#coin-note').textContent = `Cada moeda na pilha vale FC ${COIN_VALUE}. Uma pilha por mês.`;
+  roll = (last / 100 - 1) / 7.92;
   plantGrow = 0.3 + 0.7 * Math.min(1, m / 12 * (0.65 + r / 20 * 0.7));
-  world?.setTowers(g.map((v) => v / value));
+  world?.setTowers(g.map((v) => v / COIN_VALUE));
 }
 rate.addEventListener('input', calc); months.addEventListener('input', calc);
 
@@ -113,7 +113,7 @@ function poses() {
     balance: { ...pink, ...ph, arx: 0.08, ary: -0.42, c2: 1, c3: 1 },
     bonus: { ...pink, ...ph, arx: 0.05, ary: 0.4, c3: 1 },
     tip: { ...pink, ...ph, arx: 0.02, ary: -0.2 },
-    grow: { ...(P ? { px: 0.02, py: -h + 0.5 - 2.6 * gp, ps: gp, gs: roomy(textEnd.grow, 1.1, 0.72 * gp) / gp, pa: 0.26 } : { px: Math.min(w * 0.5, 2.7), py: -4.1, ps: Math.min(0.98, w * 0.19), gs: 0.72, pa: 0.36 }), tw: 1, ay: 7.5, as: ph.as, ax: ph.ax, top: '#ffd23f', bot: '#fff0a8', pl: null },
+    grow: { ...(P ? { px: 0.02, py: -h + 0.5 - 2.6 * gp, ps: gp, gs: roomy(textEnd.grow, 1.1, 0.72 * gp) / gp, pa: 0.26, pr: 0.3 * rollNow } : { px: Math.min(w * 0.5, 2.7), py: -4.1, ps: Math.min(0.98, w * 0.19), gs: 0.72, pa: 0.3, pr: 0.24 * rollNow }), tw: 1, ay: 7.5, as: ph.as, ax: ph.ax, top: '#ffd23f', bot: '#fff0a8', pl: null },
     demo: P ? { ...D, ax: -focusNow * gap, bx: gap * (1 - focusNow), by: D.ay, top: '#7a28a0', bot: '#a546cf', sway: 0 }
       : { ax: bx - 2.3 * s2 - 0.24, bx, ay: -0.2, by: -0.2, as: s2, top: '#7a28a0', bot: '#a546cf', sway: 0 },
     end: P ? { px: 0, py: -h - 1.45, ps: 0.75, gs: 0.9, ay: -9, by: -9, top: '#1f0c33', bot: '#5b2380', st: 1 }
@@ -158,7 +158,7 @@ function keyboardLift() {
   if (!editing() || !vv || vv.height > world.size.H - 120) return 0;
   return Math.max(0, lift + (el.closest('.sheet,.dialog') ?? el).getBoundingClientRect().bottom + 12 - (vv.offsetTop + vv.height));
 }
-let nightAt = 0, scrollNow = scrollY, lastSky = '', lastName = '', width = 0;
+let nightAt = 0, scrollNow = scrollY, lastSky = '', lastBase = '', lastName = '', width = 0;
 function resize(force) {
   if (!force && innerWidth === width && editing()) return;
   // no celular a barra do navegador muda a altura o tempo todo: só refaz se a largura mudar
@@ -173,6 +173,7 @@ function frame(ms) {
   heldY = editing() ? heldY ?? scrollY : null; const goal = heldY ?? scrollY;
   scrollNow = still ? goal : mix(scrollNow, goal, 1 - Math.exp(-9 * dt)); if (Math.abs(scrollNow - goal) < 0.3) scrollNow = goal;
   focusNow = still ? focus : mix(focusNow, focus, 1 - Math.exp(-6 * dt));
+  rollNow = still ? roll : mix(rollNow, roll, 1 - Math.exp(-5 * dt));
   const p = at(scrollNow), up = keyboardLift();
   lift = still ? up : mix(lift, up, 1 - Math.exp(-10 * dt)); if (lift < 0.5) lift = 0;
   root.classList.toggle('typing', up > 0);
@@ -192,6 +193,8 @@ function frame(ms) {
   nightAt = arrived ? nightAt || ms : 0;
   for (const ph of [child, family]) ph.setTheme(p.name === 'demo' ? theme ?? 'light' : p.name === 'end' ? theme ?? (nightAt && ms - nightAt > 450 ? 'dark' : 'light') : 'light');
   const sky = `linear-gradient(${p.top},${p.bot})`; if (sky !== lastSky) $('#sky').style.background = lastSky = sky;
+  // a barra de navegação do Android pega a cor de fundo da página
+  const base = box.top < innerHeight - 1 && box.bottom > innerHeight + 1 ? '#fff3fa' : p.bot; if (base !== lastBase) document.body.style.backgroundColor = lastBase = base;
   if (!covered) world.render(p, dt, time);
 }
 
