@@ -23,12 +23,14 @@ small{font-size:14px}
 .top{position:fixed;z-index:5;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px max(20px,4vw);pointer-events:none;transition:color .3s}
 .top nav{display:flex;align-items:center;gap:26px}.top a{color:inherit;text-decoration:none;font-weight:700}
 .brand{display:flex;align-items:center;gap:11px;font:400 21px/1 Bagel,sans-serif!important}.brand img{border-radius:11px;border:2px solid #fff}
-.night .top,.night .scene.on{color:#fff}
+.night .top,.demo,.end{color:#fff}
+/* sobre o texto da seção da família o menu ganha fundo */
+.top::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--pink);opacity:0;transition:opacity .2s}.reading .top::before{opacity:1}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 28px;border:0;border-radius:30px;background:var(--ink);color:#fff!important;font:800 17px/1.1 Jakarta,sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 5px 0 #00000038;transition:transform .15s,box-shadow .15s}
 .btn:hover{transform:translateY(-2px);box-shadow:0 7px 0 #00000038}.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #00000038}
 .btn.line{background:#fff;color:var(--ink)!important}.btn.small{min-height:44px;padding:0 20px;font-size:15px}
 .btn[hidden]{display:none}
-.night .btn{background:var(--gold);color:var(--ink)!important}.night .btn.line{background:#fff}.night :focus-visible{outline-color:var(--gold)}
+.night .top .btn,.end .btn{background:var(--gold);color:var(--ink)!important}.end .btn.line{background:#fff}.night :focus-visible{outline-color:var(--gold)}
 .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
 .scene{height:var(--vh,100svh);position:relative}
 .pin{position:relative;height:var(--vh,100svh);display:flex;align-items:center;padding:84px max(20px,4vw) 32px}

@@ -30,7 +30,7 @@ export function createGesture() {
 
 export function installPager({ sections, still, busy = () => false }) {
   const gesture = createGesture();
-  let moving = false, pressed = false, paged = false, timer; // paged: o gesto atual já virou uma página
+  let lastScroll = 0, moving = false, pressed = false, paged = false, timer; // paged: o gesto atual já virou uma página
   const pages = () => {
     const max = document.documentElement.scrollHeight - innerHeight;
     return sections.map((el) => { const top = Math.min(max, el.offsetTop); const extra = el.offsetHeight - innerHeight; // sobra pequena é só a barra do navegador
@@ -93,5 +93,6 @@ export function installPager({ sections, still, busy = () => false }) {
   const settle = () => { clearTimeout(timer); timer = setTimeout(() => { if (!moving && !pressed && !busy()) go(restStop(pages(), scrollY)); }, 180); };
   addEventListener('pointerdown', () => { pressed = true; }); addEventListener('mousedown', () => { pressed = true; });
   for (const t of ['pointerup', 'pointercancel', 'mouseup', 'blur']) addEventListener(t, () => { pressed = false; settle(); });
-  addEventListener('focusout', settle); addEventListener('scroll', settle, { passive: true }); addEventListener('resize', settle);
+  addEventListener('focusout', settle); addEventListener('scroll', () => { lastScroll = performance.now(); settle(); }, { passive: true }); addEventListener('resize', settle);
+  return { idle: () => !moving && !pressed && performance.now() - lastScroll > 200 };
 }

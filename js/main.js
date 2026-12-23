@@ -158,18 +158,24 @@ function keyboardLift() {
   if (!editing() || !vv || vv.height > world.size.H - 120) return 0;
   return Math.max(0, lift + (el.closest('.sheet,.dialog') ?? el).getBoundingClientRect().bottom + 12 - (vv.offsetTop + vv.height));
 }
-let nightAt = 0, scrollNow = scrollY, lastSky = '', lastBase = '', lastName = '', width = 0;
+let pager = null, needResize = false, nightAt = 0, scrollNow = scrollY, lastSky = '', lastBase = '', lastName = '', width = 0;
 function resize(force) {
   if (!force && innerWidth === width && editing()) return;
-  // no celular a barra do navegador muda a altura o tempo todo: só refaz se a largura mudar
-  if (!force && innerWidth === width && Math.abs(innerHeight - (world?.size.H ?? 0)) < 130) return layout();
+  // No celular a barra do navegador some e volta, mudando a altura. O ajuste espera a rolagem parar
+  // (ver frame) e recoloca a pessoa na mesma página.
+  if (!force && innerWidth === width) { needResize = innerHeight !== world?.size.H; return; }
+  needResize = false;
+  const all = [...document.querySelectorAll('.scene,.solid')], here = all.findLast((el) => el.offsetTop <= scrollY + 200) ?? all[0];
+  const into = here.matches('.solid') ? Math.max(0, scrollY - here.offsetTop) : 0;
   root.style.setProperty('--vh', `${innerHeight}px`);
-  width = innerWidth; world?.resize(innerWidth, innerHeight); layout();
+  width = innerWidth; world?.resize(innerWidth, innerHeight, $('#sky').offsetHeight); layout();
+  if (scrollNow > 0 || scrollY > 0) { scrollTo({ top: here.offsetTop + into, behavior: 'instant' }); scrollNow = scrollY; }
 }
 function frame(ms) {
   requestAnimationFrame(frame);
   const time = ms / 1000, dt = Math.min(0.05, time - (frame.t ?? time)); frame.t = time;
   if (document.hidden) return;
+  if (needResize && !editing() && pager?.idle()) resize(true);
   heldY = editing() ? heldY ?? scrollY : null; const goal = heldY ?? scrollY;
   scrollNow = still ? goal : mix(scrollNow, goal, 1 - Math.exp(-9 * dt)); if (Math.abs(scrollNow - goal) < 0.3) scrollNow = goal;
   focusNow = still ? focus : mix(focusNow, focus, 1 - Math.exp(-6 * dt));
@@ -192,6 +198,7 @@ function frame(ms) {
   const arrived = p.name === 'end' && scrollNow > keys.at(-1).y - 2;
   nightAt = arrived ? nightAt || ms : 0;
   for (const ph of [child, family]) ph.setTheme(p.name === 'demo' ? theme ?? 'light' : p.name === 'end' ? theme ?? (nightAt && ms - nightAt > 450 ? 'dark' : 'light') : 'light');
+  root.classList.toggle('reading', box.top <= 20 && box.bottom >= 60);
   const sky = `linear-gradient(${p.top},${p.bot})`; if (sky !== lastSky) $('#sky').style.background = lastSky = sky;
   // a barra de navegação do Android pega a cor de fundo da página
   const base = box.top < innerHeight - 1 && box.bottom > innerHeight + 1 ? '#fff3fa' : p.bot; if (base !== lastBase) document.body.style.backgroundColor = lastBase = base;
@@ -233,7 +240,7 @@ calc();
     document.body.style.cursor = free(e) && ['hero', 'grow', 'end'].includes(lastName) && world.overPig(e.clientX, e.clientY) ? 'pointer' : '';
   });
   addEventListener('resize', () => resize()); new ResizeObserver(layout).observe(document.body);
-  installPager({ sections: [...document.querySelectorAll('.scene,.solid')], still, busy: editing });
+  pager = installPager({ sections: [...document.querySelectorAll('.scene,.solid')], still, busy: editing });
   resize(true); calc(); scrollNow = scrollY; requestAnimationFrame(frame);
   Object.assign(window, { __mfc: { eco, world } });
 })();

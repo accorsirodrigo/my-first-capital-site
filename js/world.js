@@ -277,8 +277,8 @@ export function createWorld({ canvas, stage, childEl, familyEl, still }) {
   const cssScene = new THREE.Scene(), cssCamera = new THREE.PerspectiveCamera(), toPx = new THREE.Matrix4(), toUnits = new THREE.Matrix4().makeScale(S, S, S);
   cssScene.add(A.css, B.css);
   const placeScreens = () => {
-    const zoom = H / 2 * camera.projectionMatrix.elements[5] / CAM; toPx.makeScale(zoom, zoom, zoom);
-    cssCamera.copy(camera); cssCamera.position.multiplyScalar(zoom); cssCamera.updateMatrixWorld();
+    const zoom = H / VIEW_H; toPx.makeScale(zoom, zoom, zoom);
+    cssCamera.copy(camera); cssCamera.clearViewOffset(); cssCamera.position.multiplyScalar(zoom); cssCamera.updateMatrixWorld();
     for (const ph of [A, B]) { ph.css.matrix.multiplyMatrices(toPx, ph.front.matrixWorld).multiply(toUnits); ph.css.matrixWorldNeedsUpdate = true; }
   };
   const starPos = new Float32Array(260 * 3); for (let i = 0; i < 260; i++) starPos.set([(Math.sin(i * 91.7) * 43758.5 % 1) * 13, (Math.sin(i * 47.3) * 24634.6 % 1) * 6.5, -4], i * 3);
@@ -287,13 +287,14 @@ export function createWorld({ canvas, stage, childEl, familyEl, still }) {
   const spawn = (r) => { const c = spare.pop() ?? makeCoin(); c.scale.setScalar(r); c.visible = true; scene.add(c); return c; };
   const drop = (c) => { scene.remove(c); spare.push(c); };
   const mouse = new THREE.Vector2(), look = new THREE.Vector2(), ray = new THREE.Raycaster(), v = new THREE.Vector3();
-  let W = 1, H = 1, dpr = 1, hop = 0, spin = 0, plantK = still ? 1 : 0, slow = 0, last = 0;
+  let W = 1, H = 1, full = 1, dpr = 1, hop = 0, spin = 0, plantK = still ? 1 : 0, slow = 0, last = 0;
 
   const world = {
     get size() { return { W, H, halfW: VIEW_H / 2 * W / H, halfH: VIEW_H / 2 }; },
-    resize(w, h) { W = w; H = h; dpr = Math.min(devicePixelRatio || 1, W < 700 ? 2 : 1.75); renderer.setPixelRatio(dpr); renderer.setSize(w, h); css.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); },
+    /** h: altura da cena. fullH: altura máxima da tela (sem a barra do navegador); o canvas cobre o que sobra embaixo. */
+    resize(w, h, fullH = h) { W = w; H = h; full = Math.max(h, fullH); dpr = Math.min(devicePixelRatio || 1, W < 700 ? 2 : 1.75); renderer.setPixelRatio(dpr); renderer.setSize(w, full); css.setSize(w, h); camera.aspect = w / h; camera.setViewOffset(w, h, 0, 0, w, full); },
     pointer(x, y) { mouse.set(x / W * 2 - 1, 1 - y / H * 2); },
-    overPig(x, y) { ray.setFromCamera(v.set(x / W * 2 - 1, 1 - y / H * 2, 0), camera); return ray.intersectObject(pig.hit).length > 0; },
+    overPig(x, y) { ray.setFromCamera(v.set(x / W * 2 - 1, 1 - y / full * 2, 0), camera); return ray.intersectObject(pig.hit).length > 0; },
     nudge(dx) { spin += dx; },
     setTowers: (a) => planet.setTargets(a),
     /** Moedas saltando do porquinho. */
