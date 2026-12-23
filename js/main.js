@@ -1,5 +1,6 @@
 import { createEconomy, coinValue, fc, growth } from './economy.js';
 import { installPager } from './pager.js';
+import { icon } from './icons.js';
 import { createChildPhone, createFamilyPhone } from './phones.js';
 
 /* Quando a página da loja ou a lista de espera existir, preencha aqui e o botão aparece no final do site. */
@@ -30,6 +31,13 @@ function setFocus(i) {
   focus = i;
   for (const b of document.querySelectorAll('.who button')) { const on = +b.dataset.who === i; b.setAttribute('aria-pressed', on); if (on) b.classList.remove('ping'); }
 }
+let theme = null; // null = a pessoa ainda não escolheu
+$('#theme').innerHTML = icon('sun', 22) + icon('moon', 20);
+$('#theme').addEventListener('click', () => {
+  theme = theme === 'dark' ? 'light' : 'dark';
+  $('#theme').setAttribute('aria-checked', theme === 'dark');
+  child.setTheme(theme); family.setTheme(theme);
+});
 const later = (f, ms) => setTimeout(f, still ? 0 : ms);
 const bump = (el, sel) => { const n = el.querySelector(sel); if (n) { n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump'); } };
 /** Moedas voam e só então a tela de destino se atualiza. */
@@ -117,6 +125,10 @@ let keys = [];
 const textEnd = { hero: 0, grow: 0 }; // onde o texto termina, em px da tela
 function layout() {
   const vh = viewH(), end = (el) => el.offsetTop + el.offsetHeight;
+  if (world) {
+    const { W, halfW, halfH } = world.size, d = poses().demo;
+    root.style.setProperty('--phone-x', `${((d.ax - 1.17 * d.as) / halfW + 1) / 2 * W}px`); root.style.setProperty('--phone-y', `${(1 - (d.ay + 2.27 * d.as) / halfH) / 2 * vh}px`);
+  }
   textEnd.hero = end($('#inicio .copy > p')); textEnd.grow = end($('.calc'));
   keys = scenes.flatMap(({ el, pose }) => { const a = el.offsetTop, b = Math.max(a, a + el.offsetHeight - vh); return [{ y: a, pose }, { y: b, pose }]; });
 }
@@ -146,7 +158,7 @@ function keyboardLift() {
   if (!editing() || !vv || vv.height > world.size.H - 120) return 0;
   return Math.max(0, lift + (el.closest('.sheet,.dialog') ?? el).getBoundingClientRect().bottom + 12 - (vv.offsetTop + vv.height));
 }
-let scrollNow = scrollY, lastSky = '', lastName = '', width = 0;
+let nightAt = 0, scrollNow = scrollY, lastSky = '', lastName = '', width = 0;
 function resize(force) {
   if (!force && innerWidth === width && editing()) return;
   // no celular a barra do navegador muda a altura o tempo todo: só refaz se a largura mudar
@@ -174,6 +186,11 @@ function frame(ms) {
   }
   const box = $('#familia').getBoundingClientRect(), covered = box.top <= 0 && box.bottom >= innerHeight;
   root.classList.toggle('night', (demoOn || p.name === 'end') && !(box.top < 40 && box.bottom > 40));
+  // Tema: na demo vale a escolha da pessoa. No fim, quando a noite chega, as telas se apagam sozinhas
+  // (salvo escolha). Na montagem é sempre claro, igual aos cartões fotografados em assets/ui.
+  const arrived = p.name === 'end' && scrollNow > keys.at(-1).y - 2;
+  nightAt = arrived ? nightAt || ms : 0;
+  for (const ph of [child, family]) ph.setTheme(p.name === 'demo' ? theme ?? 'light' : p.name === 'end' ? theme ?? (nightAt && ms - nightAt > 450 ? 'dark' : 'light') : 'light');
   const sky = `linear-gradient(${p.top},${p.bot})`; if (sky !== lastSky) $('#sky').style.background = lastSky = sky;
   if (!covered) world.render(p, dt, time);
 }

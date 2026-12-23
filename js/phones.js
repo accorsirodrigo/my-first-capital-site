@@ -8,12 +8,12 @@ const hhmm = (d) => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-
 const ddmm = (d) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 
 const KIND = {
-  credit: ['addCircle', '#1fa75c', 'Crédito da Família', '+'],
-  debit: ['bag', '#e0405f', 'Débito da Família', '-'],
-  bonus: ['timer', '#4a68e0', 'Recompensa', '+'],
-  pending: ['hourglass', '#d97a00', 'Aguardando aprovação', ''],
-  approved: ['check', '#1fa75c', 'Concluída', '-'],
-  rejected: ['off', '#e0405f', 'Recusada', ''],
+  credit: ['addCircle', 'var(--g)', 'Crédito da Família', '+'],
+  debit: ['bag', 'var(--red)', 'Débito da Família', '-'],
+  bonus: ['timer', 'var(--blue)', 'Recompensa', '+'],
+  pending: ['hourglass', 'var(--amber)', 'Aguardando aprovação', ''],
+  approved: ['check', 'var(--g)', 'Concluída', '-'],
+  rejected: ['off', 'var(--red)', 'Recusada', ''],
 };
 const FILTERS = [
   ['Todos', () => true],
@@ -22,7 +22,7 @@ const FILTERS = [
   ['Em trânsito', (k) => k === 'pending'],
 ];
 const NOTE = {
-  bonus: ['sparkle', '#0a9c47'], approved: ['check', '#0a9c47'], rejected: ['cancel', '#e0405f'], convert: ['swap', '#8930b0'],
+  bonus: ['sparkle', 'var(--g)'], approved: ['check', 'var(--g)'], rejected: ['cancel', 'var(--red)'], convert: ['swap', 'var(--p)'],
 };
 
 const header = (label) => `<div class="sec"><span>${label}</span><hr></div>`;
@@ -60,6 +60,7 @@ function makePhone(root, eco, { render, actions }) {
       if (keepScroll && view.querySelector('.scroller')) view.querySelector('.scroller').scrollTop = top;
       root.dispatchEvent(new CustomEvent('drawn'));
     },
+    setTheme(t) { if (root.dataset.theme !== t) root.dataset.theme = t; },
     go(tab) { ui.tab = tab; api.closeModal(); api.draw({ keepScroll: false }); },
     openModal(html) { modal.innerHTML = html; modal.hidden = false; },
     closeModal() { modal.hidden = true; modal.innerHTML = ''; },
@@ -73,7 +74,7 @@ function makePhone(root, eco, { render, actions }) {
     const el = e.target.closest('[data-do]');
     if (el && !el.disabled) actions[el.dataset.do]?.(api, el.dataset.v, el);
   });
-  api.draw();
+  api.setTheme('light'); api.draw();
   return api;
 }
 
@@ -91,7 +92,7 @@ function childHome(ui, { state }) {
       <em class="tag">FIRST COIN</em></div>
       <div class="big">${ui.hidden ? 'FC ••••' : fc(state.balance)}</div></section>
     <div data-part="bonus">${header('SEU PROGRESSO')}</div>
-    <section class="card line" data-part="bonus" data-cap="bonus"><span class="circ" style="color:#0a9c47">${icon('hourglass', 26)}</span>
+    <section class="card line" data-part="bonus" data-cap="bonus"><span class="circ" style="color:var(--g)">${icon('hourglass', 26)}</span>
       <div class="grow"><h4>Bônus de Paciência</h4><p>Juros acumulados</p></div>
       <div class="end"><b class="green">${fc(state.bonus)}</b><small class="green">${state.bonus > 0 ? 'CRESCENDO!' : 'PAGO!'}</small></div></section>
     ${tip ? `<div data-part="tip">${header('DICAS DA FAMÍLIA')}</div>
@@ -108,7 +109,7 @@ function childExtract(ui, { state, available }) {
     const label = dayLabel(e.date);
     const head = label === last ? '' : header(last = label);
     return `${head}<div class="tx"><span class="circ" style="color:${color}">${icon(ic, 26)}</span><div class="grow"><h4>${esc(e.title)}</h4>
-      <p>${label === 'HOJE' ? `${hhmm(e.date)} • ` : ''}${status}</p></div><b class="${sign === '+' ? 'green' : ''}" ${e.kind === 'pending' ? 'style="color:#b86200"' : ''}>${sign ? `${sign} ` : ''}${fc(e.amount)}</b></div>`;
+      <p>${label === 'HOJE' ? `${hhmm(e.date)} • ` : ''}${status}</p></div><b class="${sign === '+' ? 'green' : ''}" ${e.kind === 'pending' ? 'style="color:var(--amber)"' : ''}>${sign ? `${sign} ` : ''}${fc(e.amount)}</b></div>`;
   }).join('');
   const bonus = state.entries.filter((e) => e.kind === 'bonus').reduce((s, e) => s + e.amount, 0);
   return `<section class="card glow"><h3>Extrato</h3><div class="row"><span class="mute">Saldo disponível</span>

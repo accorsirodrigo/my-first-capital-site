@@ -18,6 +18,8 @@ Abrir o `index.html` direto do disco não funciona: módulos JS precisam de um s
 | `js/pager.js` | Um gesto de rolagem = uma página |
 | `capture-ui.mjs` | Regera `assets/ui/*.png` e `js/ui-parts.js` (requer Playwright). Rode depois de mudar a tela inicial |
 
+**Tema escuro:** existe só nas telas do app, com as cores de `AppColors.dark`. A pessoa troca no botão sol/lua ao lado dos celulares; na cena final as telas escurecem sozinhas.
+
 **Botão de conversão:** preencha `CTA.url` no topo de `js/main.js` com o link da loja ou da lista de espera. Enquanto estiver vazio, o botão não aparece.
 
 **Publicar:** GitHub Pages, em Settings > Pages > Deploy from a branch > `main` / root. Endereço: https://accorsirodrigo.github.io/my-first-capital-site/

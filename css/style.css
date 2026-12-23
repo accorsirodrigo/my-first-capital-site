@@ -55,6 +55,12 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 #tasks .now button{background:#fff;color:var(--ink)}
 #tasks .done button::before{content:"✓";background:var(--gold);border-color:var(--gold);color:var(--ink)}
 .who{display:none}
+/* sol e lua: ao lado do celular da criança (--phone-x e --phone-y vêm de js/main.js) */
+.theme{position:absolute;left:calc(var(--phone-x) - 104px);top:calc(var(--phone-y) + 6px);width:88px;height:48px;border:0;border-radius:24px;padding:0;background:#ffffff2e;color:#fff;cursor:pointer;display:grid;grid-template-columns:1fr 1fr;place-items:center}
+.theme::before{content:"";position:absolute;left:4px;top:4px;width:40px;height:40px;border-radius:50%;background:var(--gold);transition:transform .35s cubic-bezier(.3,1.5,.5,1),background .35s}
+.theme svg{position:relative;transition:color .3s}.theme:hover{background:#ffffff42}
+.theme[aria-checked=false] svg:first-child{color:var(--ink)}
+.theme[aria-checked=true]::before{transform:translateX(40px);background:#1f0c33}
 .solid{background:var(--pink);position:relative}
 .wrap{max-width:1440px;margin:auto;padding:clamp(72px,9vw,130px) max(20px,4vw)}
 .solid h2{max-width:17ch}.big{font-size:clamp(18px,1.7vw,23px);max-width:52ch}
@@ -79,8 +85,9 @@ summary::-webkit-details-marker{display:none}summary::after{content:"+";position
   .calc{margin-top:14px;padding:16px 18px 12px;gap:6px;max-width:none}
   .demo .pin{padding-top:70px}.demo .copy{text-align:center}.demo .copy>p,.demo .copy>small,#tasks{display:none}
   .demo h2{font-size:clamp(24px,5.4vw,36px)}
-  .who{display:inline-flex;margin-top:10px;background:#ffffff2e;border-radius:26px;padding:4px}
-  .who button{border:0;background:none;color:inherit;font:800 15px Jakarta;min-height:44px;padding:0 22px;border-radius:22px;cursor:pointer;position:relative}
+  .tools{display:flex;justify-content:center;gap:10px;margin-top:10px}.theme{position:relative;left:auto;top:auto;height:52px;border-radius:26px}.theme::before{top:6px}
+  .who{display:inline-flex;background:#ffffff2e;border-radius:26px;padding:4px}
+  .who button{border:0;background:none;color:inherit;font:800 15px Jakarta;min-height:44px;padding:0 20px;border-radius:22px;cursor:pointer;position:relative}
   .who [aria-pressed=true]{background:#fff;color:var(--ink)}
   .who .ping::after{content:"";position:absolute;top:6px;right:8px;width:12px;height:12px;border-radius:50%;background:var(--gold)}
   .cycle{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:52px}.split{grid-template-columns:minmax(0,1fr)}
@@ -96,6 +103,6 @@ summary::-webkit-details-marker{display:none}summary::after{content:"+";position
 
 /* Sem WebGL: celulares viram blocos normais dentro da seção da demo */
 .no-gl #stage,.no-gl #gl{display:none}
-.no-gl .top{position:absolute}.no-gl .scene{height:auto}.no-gl .pin{position:static;height:auto;min-height:60svh}
+.no-gl .top{position:absolute}.no-gl .theme{position:relative;left:auto;top:auto}.no-gl .scene{height:auto}.no-gl .pin{position:static;height:auto;min-height:60svh}
 .no-gl .demo .pin{flex-wrap:wrap;gap:32px}.no-gl .screen{pointer-events:auto;box-shadow:0 0 0 8px var(--ink)}.no-gl .who,.no-gl #pig-btn{display:none}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
