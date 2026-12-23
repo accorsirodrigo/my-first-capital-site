@@ -30,8 +30,8 @@ small{font-size:14px}
 .btn[hidden]{display:none}
 .night .btn{background:var(--gold);color:var(--ink)!important}.night .btn.line{background:#fff}.night :focus-visible{outline-color:var(--gold)}
 .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
-.scene{height:100svh;position:relative}
-.pin{position:relative;height:100svh;display:flex;align-items:center;padding:84px max(20px,4vw) 32px}
+.scene{height:var(--vh,100svh);position:relative}
+.pin{position:relative;height:var(--vh,100svh);display:flex;align-items:center;padding:84px max(20px,4vw) 32px}
 .copy{width:min(41vw,600px)}
 .hero .copy{width:min(47vw,720px)}
 .copy>p{font-size:clamp(17px,1.35vw,20px)}
@@ -90,6 +90,9 @@ summary::-webkit-details-marker{display:none}summary::after{content:"+";position
 @media(max-height:620px) and (min-aspect-ratio:11/10){h1{font-size:40px}h2{font-size:34px}.pin{padding-top:64px;padding-bottom:12px}#tasks span{display:none}#tasks{margin:12px 0;gap:6px}}
 
 @media(max-aspect-ratio:11/10) and (max-height:720px){[data-pose=grow] .copy>p{display:none}.calc output{font-size:26px;padding-bottom:0}}
+
+/* teclado do celular aberto: só o app na tela */
+.top,.demo .copy{transition:opacity .2s}.typing .top,.typing .demo .copy{opacity:0;visibility:hidden}
 
 /* Sem WebGL: celulares viram blocos normais dentro da seção da demo */
 .no-gl #stage,.no-gl #gl{display:none}

@@ -262,6 +262,10 @@ export function createWorld({ canvas, stage, childEl, familyEl, still }) {
   renderer.setClearColor(0, 0);
   makeCoinMats();
   const css = new CSS3DRenderer(); stage.append(css.domElement);
+  // Ao focar um campo o navegador rola qualquer ancestral com overflow:hidden, e a tela sairia
+  // de trás da moldura. `clip` não rola; o listener cobre navegadores sem suporte a `clip`.
+  css.domElement.style.overflow = 'clip';
+  stage.addEventListener('scroll', (e) => { if (!e.target.closest('.scroller,.chips,textarea,input')) e.target.scrollTo(0, 0); }, true);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 60); camera.position.z = CAM;
   const sun = new THREE.DirectionalLight('#fff', 2.3); sun.position.set(-4, 6, 7); scene.add(sun, new THREE.HemisphereLight('#fff', '#d9c6ff', 1.35));
   const planet = makePlanet(), pig = makePig(), clouds = makeClouds();

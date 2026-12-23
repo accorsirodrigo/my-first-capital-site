@@ -1,6 +1,6 @@
 /* Telas do app: tokens de lib/src/core/theme/app_colors.dart */
 .screen{--p:#8930b0;--lp:#d97dff;--t:#422343;--bg:#fff3fa;--card:#fde7f9;--g:#0a8f42;--m:#755a76;
-  position:relative;width:360px;height:740px;border-radius:44px;overflow:hidden;background:var(--bg);color:var(--t);
+  position:relative;width:360px;height:740px;border-radius:44px;overflow:hidden;overflow:clip;background:var(--bg);color:var(--t);
   font:500 14px/1.4 Jakarta,system-ui,sans-serif;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased;text-align:left}
 .screen *{box-sizing:border-box;margin:0}
 .screen .i{display:block;flex:none}
@@ -59,7 +59,7 @@
 .screen .amount input::placeholder{color:#4223434d}
 .screen .quick{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}
 .screen .quick button{background:#fff;color:var(--p);font-weight:800;border-radius:14px;padding:9px 15px}
-.screen .reason{width:100%;background:var(--card)!important;border-radius:20px!important;padding:15px 20px!important;font-size:15px;user-select:text;-webkit-user-select:text}
+.screen .reason{width:100%;background:var(--card)!important;border-radius:20px!important;padding:14px 20px!important;font-size:16px;user-select:text;-webkit-user-select:text}
 .screen ::placeholder{color:#42234399}
 .screen .err{color:#c4162e;font-weight:700;text-align:center;min-height:20px;padding-top:4px}
 .screen .confirm{text-align:center;padding:4px 0 14px}.screen .confirm p{font-size:15px}
@@ -97,7 +97,7 @@
 .screen .sheet{position:absolute;left:0;right:0;bottom:0;border-radius:28px 28px 0 0;padding:26px 22px 30px;animation:up .28s cubic-bezier(.2,.9,.3,1)}
 .screen .acts{display:flex;justify-content:flex-end;gap:14px;align-items:center}
 .screen .sheet .quick button{background:var(--card)}
-.screen .field{width:100%;border:1.5px solid #8930b04d!important;border-radius:12px!important;padding:12px!important;resize:none;font-size:15px;user-select:text;-webkit-user-select:text}
+.screen .field{width:100%;border:1.5px solid #8930b04d!important;border-radius:12px!important;padding:12px!important;resize:none;font-size:16px;user-select:text;-webkit-user-select:text}
 .screen .toast{position:absolute;left:16px;right:16px;bottom:92px;background:#0a7d3a;color:#fff;font-weight:700;border-radius:16px;padding:14px 18px;opacity:0;transform:translateY(16px);transition:.25s;pointer-events:none;z-index:6}
 .screen .toast.neutral{background:var(--t)}.screen .toast.on{opacity:1;transform:none}
 .screen .bump{animation:bump .5s cubic-bezier(.3,1.8,.5,1)}

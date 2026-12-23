@@ -16,7 +16,8 @@ const childEl = screenEl('Celular da criança'), familyEl = screenEl('Celular da
 const child = createChildPhone(childEl, eco), family = createFamilyPhone(familyEl, eco);
 
 let world = null, focus = 0, focusNow = 0, demoOn = false;
-const portrait = () => innerWidth / innerHeight <= 1.1;
+const viewH = () => world?.size.H ?? innerHeight; // altura da cena, que ignora o teclado do celular
+const portrait = () => innerWidth / viewH() <= 1.1;
 const done = new Set();
 function mark(task) {
   if (task) done.add(task);
@@ -88,12 +89,12 @@ function poses() {
   const { halfW: w, halfH: h } = world?.size ?? { halfW: 5, halfH: 3.15 };
   const P = portrait();
   // retrato: o celular ocupa o que sobra abaixo do texto
-  const fit = (topPx) => { const free = h * 2 * (1 - topPx / innerHeight) - 0.12; const s = Math.min(1.25, free / 4.5, w * 2 * 0.94 / 2.3); return { as: s, ay: -h + 0.08 + 4.5 * s / 2 }; };
+  const fit = (topPx) => { const free = h * 2 * (1 - topPx / viewH()) - 0.12; const s = Math.min(1.25, free / 4.5, w * 2 * 0.94 / 2.3); return { as: s, ay: -h + 0.08 + 4.5 * s / 2 }; };
   const col = Math.min(w * 0.44, 3), pink = { top: '#ffc4ea', bot: '#ffe9f8' };
   const D = fit(168), M = fit(290);
   const ph = P ? { ax: 0.05, ...M } : { ax: col, as: 1.12, ay: -0.2 };
   // retrato: porquinho + planta (3,9 unidades) cabem entre o fim do texto e o chão
-  const roomy = (px, ground, max) => Math.min(max, Math.max(0.26, (h * 2 * (1 - px / innerHeight) - ground) / 4));
+  const roomy = (px, ground, max) => Math.min(max, Math.max(0.26, (h * 2 * (1 - px / viewH()) - ground) / 4));
   const gp = Math.min(1, 0.36 + w * 0.2);
   const gap = Math.max(w * 2, 3.2);
   const s2 = Math.min(1.2, (w * 1.12 - 0.55) / 4.6), bx = w - 0.32 - 1.15 * s2;
@@ -115,7 +116,7 @@ const scenes = [...document.querySelectorAll('.scene')].map((el) => ({ el, pose:
 let keys = [];
 const textEnd = { hero: 0, grow: 0 }; // onde o texto termina, em px da tela
 function layout() {
-  const vh = innerHeight, end = (el) => el.offsetTop + el.offsetHeight;
+  const vh = viewH(), end = (el) => el.offsetTop + el.offsetHeight;
   textEnd.hero = end($('#inicio .copy > p')); textEnd.grow = end($('.calc'));
   keys = scenes.flatMap(({ el, pose }) => { const a = el.offsetTop, b = Math.max(a, a + el.offsetHeight - vh); return [{ y: a, pose }, { y: b, pose }]; });
 }
@@ -136,19 +137,34 @@ function at(y) {
 }
 
 /* ---------- Início ---------- */
+// Digitando no app: o teclado do celular muda a altura e rola a página por conta própria.
+// Enquanto isso a cena fica parada, e o celular sobe se o campo ficar atrás do teclado.
+const editing = () => demoOn && !!document.activeElement?.closest('.screen') && document.activeElement.matches('input,textarea');
+let heldY = null, lift = 0;
+function keyboardLift() {
+  const vv = visualViewport, el = document.activeElement;
+  if (!editing() || !vv || vv.height > world.size.H - 120) return 0;
+  return Math.max(0, lift + (el.closest('.sheet,.dialog') ?? el).getBoundingClientRect().bottom + 12 - (vv.offsetTop + vv.height));
+}
 let scrollNow = scrollY, lastSky = '', lastName = '', width = 0;
 function resize(force) {
+  if (!force && innerWidth === width && editing()) return;
   // no celular a barra do navegador muda a altura o tempo todo: só refaz se a largura mudar
   if (!force && innerWidth === width && Math.abs(innerHeight - (world?.size.H ?? 0)) < 130) return layout();
+  root.style.setProperty('--vh', `${innerHeight}px`);
   width = innerWidth; world?.resize(innerWidth, innerHeight); layout();
 }
 function frame(ms) {
   requestAnimationFrame(frame);
   const time = ms / 1000, dt = Math.min(0.05, time - (frame.t ?? time)); frame.t = time;
   if (document.hidden) return;
-  scrollNow = still ? scrollY : mix(scrollNow, scrollY, 1 - Math.exp(-9 * dt)); if (Math.abs(scrollNow - scrollY) < 0.3) scrollNow = scrollY;
+  heldY = editing() ? heldY ?? scrollY : null; const goal = heldY ?? scrollY;
+  scrollNow = still ? goal : mix(scrollNow, goal, 1 - Math.exp(-9 * dt)); if (Math.abs(scrollNow - goal) < 0.3) scrollNow = goal;
   focusNow = still ? focus : mix(focusNow, focus, 1 - Math.exp(-6 * dt));
-  const p = at(scrollNow);
+  const p = at(scrollNow), up = keyboardLift();
+  lift = still ? up : mix(lift, up, 1 - Math.exp(-10 * dt)); if (lift < 0.5) lift = 0;
+  root.classList.toggle('typing', up > 0);
+  const rise = lift / world.size.H * world.size.halfH * 2; p.ay += rise; p.by += rise;
   if (p.name !== lastName) {
     lastName = p.name; demoOn = p.name === 'demo';
     root.classList.toggle('demo-on', demoOn);
@@ -197,7 +213,7 @@ calc();
     document.body.style.cursor = free(e) && ['hero', 'grow', 'end'].includes(lastName) && world.overPig(e.clientX, e.clientY) ? 'pointer' : '';
   });
   addEventListener('resize', () => resize()); new ResizeObserver(layout).observe(document.body);
-  installPager({ sections: [...document.querySelectorAll('.scene,.solid')], still });
+  installPager({ sections: [...document.querySelectorAll('.scene,.solid')], still, busy: editing });
   resize(true); calc(); scrollNow = scrollY; requestAnimationFrame(frame);
   Object.assign(window, { __mfc: { eco, world } });
 })();

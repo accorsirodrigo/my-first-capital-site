@@ -28,12 +28,13 @@ export function createGesture() {
   };
 }
 
-export function installPager({ sections, still }) {
+export function installPager({ sections, still, busy = () => false }) {
   const gesture = createGesture();
   let moving = false, pressed = false, paged = false, timer; // paged: o gesto atual já virou uma página
   const pages = () => {
     const max = document.documentElement.scrollHeight - innerHeight;
-    return sections.map((el) => { const top = Math.min(max, el.offsetTop); return { top, bottom: Math.min(max, Math.max(top, el.offsetTop + el.offsetHeight - innerHeight)) }; });
+    return sections.map((el) => { const top = Math.min(max, el.offsetTop); const extra = el.offsetHeight - innerHeight; // sobra pequena é só a barra do navegador
+      return { top, bottom: extra > 140 ? Math.min(max, el.offsetTop + extra) : top }; });
   };
   const jump = (y) => scrollTo({ top: y, behavior: 'instant' });
   function go(to) {
@@ -89,8 +90,8 @@ export function installPager({ sections, still }) {
   }, { passive: false });
   for (const t of ['touchend', 'touchcancel']) addEventListener(t, () => { touch = null; pressed = false; settle(); });
   // barra de rolagem arrastada, busca na página etc.: termina sempre numa página inteira
-  const settle = () => { clearTimeout(timer); timer = setTimeout(() => { if (!moving && !pressed) go(restStop(pages(), scrollY)); }, 180); };
+  const settle = () => { clearTimeout(timer); timer = setTimeout(() => { if (!moving && !pressed && !busy()) go(restStop(pages(), scrollY)); }, 180); };
   addEventListener('pointerdown', () => { pressed = true; }); addEventListener('mousedown', () => { pressed = true; });
   for (const t of ['pointerup', 'pointercancel', 'mouseup', 'blur']) addEventListener(t, () => { pressed = false; settle(); });
-  addEventListener('scroll', settle, { passive: true }); addEventListener('resize', settle);
+  addEventListener('focusout', settle); addEventListener('scroll', settle, { passive: true }); addEventListener('resize', settle);
 }
