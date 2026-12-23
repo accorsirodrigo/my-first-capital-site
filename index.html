@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>My First Capital</title>
+<meta name="claude:search" content="Site de apresentação do My First Capital, app de educação financeira infantil. A pessoa rola a página e um mundo 3D com porquinho, planta e moedas vira o próprio app, que pode ser usado ali: pedir resgate, aprovar pela família, pagar bônus. Landing page interativa em WebGL, colorida, em português.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A primeira carteira de uma criança, com a família junto. Guardar, esperar, pedir e combinar, tudo com moedas da própria família.">
+<meta name="theme-color" content="#4fc0fa">
+<meta property="og:title" content="My First Capital">
+<meta property="og:description" content="A primeira carteira de uma criança, com a família junto. Experimente o app na própria página.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="https://accorsirodrigo.github.io/my-first-capital-site/">
+<meta property="og:image" content="https://accorsirodrigo.github.io/my-first-capital-site/assets/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://accorsirodrigo.github.io/my-first-capital-site/">
+<link rel="icon" href="assets/icon-180.png"><link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="preload" href="assets/fonts/bagel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/phones.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<a class="skip" href="#experimente">Pular para a demonstração</a>
+<div id="sky" aria-hidden="true"></div>
+<div id="stage"></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<header class="top"><a class="brand" href="#inicio"><img src="assets/icon-180.png" alt="" width="40" height="40">My First Capital</a>
+  <nav aria-label="Principal"><a href="#paciencia">Paciência</a><a href="#familia">Para a família</a><a class="btn small" href="#experimente">Experimentar</a></nav></header>
+
+<main>
+<section class="scene hero" id="inicio">
+  <div class="pin"><div class="copy">
+    <h1>A primeira carteira de uma criança, com a família junto</h1>
+    <p>A mesada vira moedas que ela vê crescer. A criança guarda, espera e pede o resgate. A família aprova.</p>
+    <div class="acts"><a class="btn" href="#experimente">Usar o app aqui mesmo</a><button class="btn line" id="pig-btn">Tocar no porquinho</button></div>
+    <p class="count" id="pig-count" role="status"></p>
+  </div></div>
+</section>
+
+<section class="scene" data-pose="open"><div class="pin"><div class="copy">
+  <h2>Por dentro, uma economia só da família</h2>
+  <p>As moedas se chamam FC. Não são dinheiro de verdade: são um combinado entre a criança e quem cuida dela.</p></div></div></section>
+<section class="scene" data-pose="balance"><div class="pin"><div class="copy">
+  <h2>Um saldo que é dela</h2>
+  <p>A criança abre e vê quanto tem. Dá até para esconder o valor quando tem gente espiando.</p></div></div></section>
+<section class="scene" data-pose="bonus"><div class="pin"><div class="copy">
+  <h2>Esperar rende</h2>
+  <p>O Bônus de Paciência mostra, em verde, quanto a espera já somou.</p></div></div></section>
+<section class="scene" data-pose="tip"><div class="pin"><div class="copy">
+  <h2>Recados que ficam na tela</h2>
+  <p>As dicas da família aparecem logo na abertura, escritas por quem conhece a criança.</p></div></div></section>
+
+<section class="scene" id="paciencia" data-pose="grow"><div class="pin"><div class="copy">
+  <h2>Cada mês guardado empilha mais moedas</h2>
+  <p>A família escolhe a taxa. Mexa nos controles e veja os juros compostos acontecendo.</p>
+  <div class="calc">
+    <output for="rate months" id="calc-out"></output>
+    <label for="rate">Bônus por mês <b id="rate-v"></b></label><input type="range" id="rate" min="1" max="20" value="5">
+    <label for="months">Tempo guardando <b id="months-v"></b></label><input type="range" id="months" min="1" max="12" value="12">
+    <small id="coin-note"></small>
+  </div></div></div></section>
+
+<section class="scene demo" id="experimente" data-pose="demo"><div class="pin"><div class="copy">
+  <h2>Pode mexer, é o app</h2>
+  <p>O que a criança pede em um celular chega no outro.</p>
+  <ol id="tasks">
+    <li><button data-task="request"><b>Peça um resgate</b><span>No celular da Bia, escolha quanto trocar.</span></button></li>
+    <li><button data-task="approve"><b>Responda pela família</b><span>O pedido chega no celular da família.</span></button></li>
+    <li><button data-task="bonus"><b>Pague o bônus de paciência</b><span>As moedas voltam para a Bia.</span></button></li>
+  </ol>
+  <div class="who" role="group" aria-label="Qual celular mostrar"><button data-who="0" aria-pressed="true">Criança</button><button data-who="1" aria-pressed="false">Família</button></div>
+  <small>Demonstração com nomes e valores fictícios. Nada é enviado.</small>
+  </div></div></section>
+
+<section class="solid" id="familia">
+  <div class="wrap">
+    <h2>Quem cuida combina as regras</h2>
+    <p class="big">Avó, padrinho, tutora, quem estiver criando: a família tem a própria tela no app, separada da tela da criança.</p>
+    <ol class="cycle">
+      <li><h3>A família adiciona saldo</h3><p>Mesada, tarefa combinada ou presente da madrinha entram como moedas FC.</p></li>
+      <li><h3>O bônus cresce</h3><p>Quanto mais tempo guardado, maior o bônus, na taxa que vocês escolheram.</p></li>
+      <li><h3>A criança pede resgate</h3><p>Ela diz quanto quer trocar e, se quiser, conta para quê.</p></li>
+      <li><h3>A família responde</h3><p>Aprovar debita as moedas. Recusar devolve tudo ao saldo, com o motivo.</p></li>
+    </ol>
+  </div>
+  <div class="gold"><div class="wrap split">
+    <div><h2>Pensado para conversar, não para vigiar</h2></div>
+    <dl>
+      <div><dt>Entrada por convite</dt><dd>A criança entra com um código enviado pela família, válido por 7 dias.</dd></div>
+      <div><dt>Bônus de 1% a 20% ao mês</dt><dd>Comece entre 5% e 10%. A família decide também quando pagar.</dd></div>
+      <div><dt>Pedido com prazo</dt><dd>Todo resgate espera até 7 dias. As moedas ficam reservadas até a resposta.</dd></div>
+      <div><dt>Extrato que explica</dt><dd>Bônus, conversões e pedidos em trânsito, separados por dia e por filtro.</dd></div>
+    </dl>
+  </div></div>
+  <div class="wrap split faq">
+    <h2>Perguntas de quem vai instalar</h2>
+    <div>
+      <details open><summary>O app guarda dinheiro de verdade?</summary><p>Não. FC é uma moeda simbólica da família. Quando um resgate é aprovado, vocês combinam como entregar o valor em reais.</p></details>
+      <details><summary>A criança consegue gastar sozinha?</summary><p>Não. Todo resgate passa pela aprovação de alguém da família. Até lá, o valor fica reservado e o saldo não muda.</p></details>
+      <details><summary>Dá para ter mais de uma criança?</summary><p>Dá. Cada criança tem o próprio saldo e o próprio extrato, e a família vê todas na mesma tela.</p></details>
+      <details><summary>E se a gente recusar um pedido?</summary><p>As moedas voltam para o saldo disponível, e você pode escrever o motivo para a criança entender.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="scene end" id="comecar" data-pose="end"><div class="pin"><div class="copy">
+  <h2>Comece pela próxima mesada</h2>
+  <p>Mostre para quem cria junto com você e testem os dois celulares.</p>
+  <div class="acts"><a class="btn" id="cta" hidden></a><button class="btn" id="share">Copiar link do site</button><a class="btn line" href="#experimente">Voltar para o app</a></div>
+  <p class="count" id="share-msg" role="status"></p>
+  </div>
+  <footer>My First Capital, educação financeira infantil</footer></div></section>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

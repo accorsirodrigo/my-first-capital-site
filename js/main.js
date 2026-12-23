@@ -1,0 +1,203 @@
+import { createEconomy, coinValue, fc, growth } from './economy.js';
+import { installPager } from './pager.js';
+import { createChildPhone, createFamilyPhone } from './phones.js';
+
+/* Quando a página da loja ou a lista de espera existir, preencha aqui e o botão aparece no final do site. */
+const CTA = { url: '', label: 'Quero usar com a minha família' };
+
+const $ = (s) => document.querySelector(s);
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const root = document.documentElement;
+
+/* ---------- App ---------- */
+const eco = createEconomy();
+const screenEl = (label) => { const el = document.createElement('div'); el.className = 'screen'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', label); return el; };
+const childEl = screenEl('Celular da criança'), familyEl = screenEl('Celular da família');
+const child = createChildPhone(childEl, eco), family = createFamilyPhone(familyEl, eco);
+
+let world = null, focus = 0, focusNow = 0, demoOn = false;
+const portrait = () => innerWidth / innerHeight <= 1.1;
+const done = new Set();
+function mark(task) {
+  if (task) done.add(task);
+  let next = true;
+  for (const b of document.querySelectorAll('#tasks button')) {
+    const d = done.has(b.dataset.task); b.parentElement.className = d ? 'done' : next ? 'now' : ''; if (!d) next = false;
+  }
+}
+function setFocus(i) {
+  focus = i;
+  for (const b of document.querySelectorAll('.who button')) { const on = +b.dataset.who === i; b.setAttribute('aria-pressed', on); if (on) b.classList.remove('ping'); }
+}
+const later = (f, ms) => setTimeout(f, still ? 0 : ms);
+const bump = (el, sel) => { const n = el.querySelector(sel); if (n) { n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump'); } };
+/** Moedas voam e só então a tela de destino se atualiza. */
+function send(dir, count, arrive) {
+  if (!world || !demoOn) return arrive();
+  world.fly(dir, count, arrive);
+}
+const coins = (amount) => Math.min(9, Math.max(3, Math.round(amount / 8)));
+
+eco.subscribe((type, data) => {
+  if (type === 'request') {
+    mark('request'); child.draw({ keepScroll: false });
+    later(() => { setFocus(1); send(1, coins(data.amount), () => { family.go('home'); bump(familyEl, '.req'); family.toast(`Bia pediu ${fc(data.amount)}`); }); }, 700);
+  } else if (type === 'approve') {
+    mark('approve'); family.draw();
+    later(() => { setFocus(0); send(-1, coins(data.amount), () => { child.go('home'); bump(childEl, '.big'); child.toast('A Família aprovou seu resgate!'); }); }, 900);
+  } else if (type === 'reject') {
+    mark('approve'); family.draw();
+    later(() => { setFocus(0); child.go('notes'); }, 900);
+  } else if (type === 'bonus' || type === 'credit') {
+    if (type === 'bonus') mark('bonus');
+    family.draw();
+    later(() => { setFocus(0); send(-1, coins(data.amount), () => { child.go('home'); bump(childEl, '.big'); child.toast(`Você ganhou ${fc(data.amount)}!`); }); }, 900);
+  } else if (type === 'tip') {
+    family.draw(); child.ui.tip = 0;
+    later(() => { child.go('home'); setFocus(0); bump(childEl, '[data-cap=tip]'); }, 900);
+  } else { child.draw(); family.draw(); }
+});
+document.querySelectorAll('#tasks button').forEach((b) => b.addEventListener('click', () => {
+  const t = b.dataset.task;
+  if (t === 'request') { child.go('redeem'); setFocus(0); childEl.querySelector('#app-amount').focus({ preventScroll: true }); }
+  if (t === 'approve') { family.go('home'); setFocus(1); if (!eco.state.requests.length) family.toast('Nenhum pedido ainda. Peça no outro celular.', false); }
+  if (t === 'bonus') { family.go('member'); setFocus(1); }
+}));
+document.querySelectorAll('.who button').forEach((b) => b.addEventListener('click', () => setFocus(+b.dataset.who)));
+mark();
+
+/* ---------- Calculadora de paciência ---------- */
+const rate = $('#rate'), months = $('#months');
+let plantGrow = 1;
+function calc() {
+  const r = +rate.value, m = +months.value, g = growth(100, r, m), last = g[m];
+  const value = coinValue(growth(100, r, 12)[12]);
+  rate.style.setProperty('--v', `${(r - 1) / 19 * 100}%`); months.style.setProperty('--v', `${(m - 1) / 11 * 100}%`);
+  $('#rate-v').textContent = `${r}%`; $('#months-v').textContent = m === 1 ? '1 mês' : `${m} meses`;
+  const out = $('#calc-out'); out.textContent = fc(last);
+  const note = document.createElement('small'); note.textContent = `eram ${fc(100)}. A espera rendeu ${fc(last - 100)}.`; out.append(note);
+  $('#coin-note').textContent = `Cada moeda na pilha vale FC ${value}. Uma pilha por mês.`;
+  plantGrow = 0.3 + 0.7 * Math.min(1, m / 12 * (0.65 + r / 20 * 0.7));
+  world?.setTowers(g.map((v) => v / value));
+}
+rate.addEventListener('input', calc); months.addEventListener('input', calc);
+
+/* ---------- Poses: onde cada coisa fica em cada parte da rolagem ---------- */
+const BASE = { px: 0, py: -10, pz: 0, ps: 1, pr: 0, pa: 0, gs: 1, pl: 1, tw: 0, ax: 0, ay: -7.5, az: 0, arx: 0, ary: 0, arz: 0, as: 1, bx: 4, by: -7.5, brx: 0, bry: 0, hw: 0, c1: 0, c2: 0, c3: 0, cl: 0, st: 0, sway: 1, top: '#4fc0fa', bot: '#a5e2ff' };
+function poses() {
+  const { halfW: w, halfH: h } = world?.size ?? { halfW: 5, halfH: 3.15 };
+  const P = portrait();
+  // retrato: o celular ocupa o que sobra abaixo do texto
+  const fit = (topPx) => { const free = h * 2 * (1 - topPx / innerHeight) - 0.12; const s = Math.min(1.25, free / 4.5, w * 2 * 0.94 / 2.3); return { as: s, ay: -h + 0.08 + 4.5 * s / 2 }; };
+  const col = Math.min(w * 0.44, 3), pink = { top: '#ffc4ea', bot: '#ffe9f8' };
+  const D = fit(168), M = fit(290);
+  const ph = P ? { ax: 0.05, ...M } : { ax: col, as: 1.12, ay: -0.2 };
+  // retrato: porquinho + planta (3,9 unidades) cabem entre o fim do texto e o chão
+  const roomy = (px, ground, max) => Math.min(max, Math.max(0.26, (h * 2 * (1 - px / innerHeight) - ground) / 4));
+  const gp = Math.min(1, 0.36 + w * 0.2);
+  const gap = Math.max(w * 2, 3.2);
+  const s2 = Math.min(1.2, (w * 1.12 - 0.55) / 4.6), bx = w - 0.32 - 1.15 * s2;
+  return {
+    hero: P ? { px: w * 0.32, py: -h - 2.35, ps: 1, gs: roomy(textEnd.hero, 0.65, 0.92), top: '#35b0f5', bot: '#a9e4ff', cl: 1 }
+      : { px: w * 0.5, py: -4.72, ps: 1.05, top: '#35b0f5', bot: '#a9e4ff', cl: 1 },
+    open: { ...pink, ...ph, py: -9.6, px: P ? 0 : w * 0.5, arx: 0.16, ary: P ? -0.72 : -0.82, hw: P ? 0.8 : 1, c1: 1, c2: 1, c3: 1, as: ph.as * 0.82, ax: P ? 0.28 : w * 0.5, ay: P ? ph.ay + 0.1 : -0.35 },
+    balance: { ...pink, ...ph, arx: 0.08, ary: -0.42, c2: 1, c3: 1 },
+    bonus: { ...pink, ...ph, arx: 0.05, ary: 0.4, c3: 1 },
+    tip: { ...pink, ...ph, arx: 0.02, ary: -0.2 },
+    grow: { ...(P ? { px: 0.02, py: -h + 0.5 - 2.6 * gp, ps: gp, gs: roomy(textEnd.grow, 1.1, 0.72 * gp) / gp, pa: 0.26 } : { px: Math.min(w * 0.5, 2.7), py: -4.1, ps: Math.min(0.98, w * 0.19), gs: 0.72, pa: 0.36 }), tw: 1, ay: 7.5, as: ph.as, ax: ph.ax, top: '#ffd23f', bot: '#fff0a8', pl: null },
+    demo: P ? { ...D, ax: -focusNow * gap, bx: gap * (1 - focusNow), by: D.ay, top: '#7a28a0', bot: '#a546cf', sway: 0 }
+      : { ax: bx - 2.3 * s2 - 0.24, bx, ay: -0.2, by: -0.2, as: s2, top: '#7a28a0', bot: '#a546cf', sway: 0 },
+    end: P ? { px: 0, py: -h - 1.45, ps: 0.75, gs: 0.9, ay: -9, by: -9, top: '#1f0c33', bot: '#5b2380', st: 1 }
+      : { px: 0, py: -5.05, ps: 0.88, gs: 0.8, ax: -w * 0.76, bx: w * 0.76, ay: -1.4, by: -1.4, as: 0.86, ary: 0.5, bry: -0.5, arz: 0.12, top: '#1f0c33', bot: '#5b2380', st: 1 },
+  };
+}
+const scenes = [...document.querySelectorAll('.scene')].map((el) => ({ el, pose: el.dataset.pose ?? 'hero' }));
+let keys = [];
+const textEnd = { hero: 0, grow: 0 }; // onde o texto termina, em px da tela
+function layout() {
+  const vh = innerHeight, end = (el) => el.offsetTop + el.offsetHeight;
+  textEnd.hero = end($('#inicio .copy > p')); textEnd.grow = end($('.calc'));
+  keys = scenes.flatMap(({ el, pose }) => { const a = el.offsetTop, b = Math.max(a, a + el.offsetHeight - vh); return [{ y: a, pose }, { y: b, pose }]; });
+}
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const mix = (a, b, t) => a + (b - a) * t;
+const mixHex = (a, b, t) => { const q = hex(b); return `rgb(${hex(a).map((v, i) => Math.round(mix(v, q[i], t))).join()})`; };
+function at(y) {
+  let i = 0; while (i < keys.length - 2 && y >= keys[i + 1].y) i++;
+  const a = keys[i], b = keys[i + 1], t = Math.min(1, Math.max(0, (y - a.y) / Math.max(1, b.y - a.y)));
+  const all = poses(), pa = { ...BASE, ...all[a.pose] }, pb = { ...BASE, ...all[b.pose] }, out = {};
+  if (pa.pl === null) pa.pl = plantGrow; if (pb.pl === null) pb.pl = plantGrow;
+  // o que está fora de cena acompanha o vizinho, sem atravessar a tela
+  if (pa.ay < -7) pa.ax = pb.ax; if (pb.ay > 7) pb.ax = pa.ax;
+  const e = t * t * (3 - 2 * t);
+  for (const k in BASE) out[k] = k === 'top' || k === 'bot' ? mixHex(pa[k], pb[k], e) : mix(pa[k], pb[k], e);
+  out.name = t < 0.5 ? a.pose : b.pose;
+  return out;
+}
+
+/* ---------- Início ---------- */
+let scrollNow = scrollY, lastSky = '', lastName = '', width = 0;
+function resize(force) {
+  // no celular a barra do navegador muda a altura o tempo todo: só refaz se a largura mudar
+  if (!force && innerWidth === width && Math.abs(innerHeight - (world?.size.H ?? 0)) < 130) return layout();
+  width = innerWidth; world?.resize(innerWidth, innerHeight); layout();
+}
+function frame(ms) {
+  requestAnimationFrame(frame);
+  const time = ms / 1000, dt = Math.min(0.05, time - (frame.t ?? time)); frame.t = time;
+  if (document.hidden) return;
+  scrollNow = still ? scrollY : mix(scrollNow, scrollY, 1 - Math.exp(-9 * dt)); if (Math.abs(scrollNow - scrollY) < 0.3) scrollNow = scrollY;
+  focusNow = still ? focus : mix(focusNow, focus, 1 - Math.exp(-6 * dt));
+  const p = at(scrollNow);
+  if (p.name !== lastName) {
+    lastName = p.name; demoOn = p.name === 'demo';
+    root.classList.toggle('demo-on', demoOn);
+    childEl.inert = familyEl.inert = !demoOn;
+    if (['open', 'balance', 'bonus', 'tip'].includes(p.name) && child.ui.tab !== 'home') child.go('home');
+    for (const s of scenes) s.el.classList.toggle('on', s.pose === p.name);
+  }
+  const box = $('#familia').getBoundingClientRect(), covered = box.top <= 0 && box.bottom >= innerHeight;
+  root.classList.toggle('night', (demoOn || p.name === 'end') && !(box.top < 40 && box.bottom > 40));
+  const sky = `linear-gradient(${p.top},${p.bot})`; if (sky !== lastSky) $('#sky').style.background = lastSky = sky;
+  if (!covered) world.render(p, dt, time);
+}
+
+function noWebGL() {
+  root.classList.add('no-gl'); $('#experimente .pin').append(childEl, familyEl);
+  child.draw(); $('#sky').style.background = '#4fc0fa';
+}
+
+if (CTA.url) Object.assign($('#cta'), { href: CTA.url, textContent: CTA.label, hidden: false });
+if (CTA.url) $('#share').classList.add('line');
+$('#share').addEventListener('click', async () => {
+  const url = location.href.split('#')[0];
+  try { await navigator.clipboard.writeText(url); $('#share-msg').textContent = 'Link copiado. É só colar na conversa.'; } catch { $('#share-msg').textContent = 'Não deu para copiar. O link está na barra do navegador.'; }
+  world?.pop(8);
+});
+
+calc();
+(async () => {
+  try {
+    await Promise.all([document.fonts.load('40px Bagel'), document.fonts.load('700 16px Jakarta')]).catch(() => {});
+    const { createWorld } = await import('./world.js');
+    world = createWorld({ canvas: $('#gl'), stage: $('#stage'), childEl, familyEl, still });
+  } catch (err) { console.warn('Sem WebGL, usando a versão simples.', err); return noWebGL(); }
+  let saved = 0;
+  const feed = () => { saved++; world.pop(3); $('#pig-count').textContent = `Você guardou FC ${saved} no cofrinho.`; };
+  $('#pig-btn').addEventListener('click', feed);
+  const free = (e) => !e.target.closest('a,button,input,textarea,summary,.screen,.solid,.calc');
+  addEventListener('click', (e) => { if (free(e) && ['hero', 'grow', 'end'].includes(lastName) && world.overPig(e.clientX, e.clientY)) feed(); });
+  let drag = null;
+  addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && free(e)) drag = e.clientX; });
+  addEventListener('pointerup', () => { drag = null; });
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    world.pointer(e.clientX, e.clientY);
+    if (drag !== null && !demoOn) { world.nudge((e.clientX - drag) * 0.008); drag = e.clientX; }
+    document.body.style.cursor = free(e) && ['hero', 'grow', 'end'].includes(lastName) && world.overPig(e.clientX, e.clientY) ? 'pointer' : '';
+  });
+  addEventListener('resize', () => resize()); new ResizeObserver(layout).observe(document.body);
+  installPager({ sections: [...document.querySelectorAll('.scene,.solid')], still });
+  resize(true); calc(); scrollNow = scrollY; requestAnimationFrame(frame);
+  Object.assign(window, { __mfc: { eco, world } });
+})();
