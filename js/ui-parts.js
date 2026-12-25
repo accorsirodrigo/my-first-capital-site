@@ -1,72 +1,72 @@
 // Gerado por capture-ui.mjs. Não edite à mão.
 export const UI_PARTS = [
  {
-  "name": "bar",
+  "name": "scene",
   "stage": "c1",
   "drift": [
    0.1,
-   0.55,
-   1,
+   0.5,
+   1.2,
    0.03
   ],
-  "color": "#fff3fa",
-  "r": 20,
-  "x": 0,
-  "y": 40,
-  "w": 360,
-  "h": 58,
-  "src": "assets/ui/bar.png"
+  "color": "#ffe9f8",
+  "r": 24,
+  "x": 20,
+  "y": 102,
+  "w": 320,
+  "h": 104,
+  "src": "assets/ui/scene.png"
  },
  {
   "name": "balance",
   "stage": "c1",
   "drift": [
    -0.35,
-   0.3,
+   0.2,
    1.9,
    -0.05
   ],
   "color": "#f5c8f0",
   "r": 28,
   "x": 20,
-  "y": 104,
+  "y": 216,
   "w": 320,
-  "h": 121.5,
+  "h": 147.21875,
   "src": "assets/ui/balance.png"
  },
  {
-  "name": "bonus",
+  "name": "week",
   "stage": "c2",
   "drift": [
    0.3,
    0,
    1.5,
-   0.06
+   0.05
   ],
-  "color": "#f5c8f0",
+  "color": "#fde7f9",
   "r": 24,
   "x": 20,
-  "y": 277.6875,
+  "y": 373.21875,
   "w": 320,
-  "h": 95.59375,
-  "src": "assets/ui/bonus.png"
+  "h": 111,
+  "src": "assets/ui/week.png"
  },
  {
-  "name": "tip",
+  "name": "goal",
   "stage": "c3",
   "drift": [
    -0.3,
    -0.25,
    1.9,
-   -0.05
+   -0.04
   ],
-  "color": "#f5c8f0",
+  "color": "#fde7f9",
   "r": 24,
   "x": 20,
-  "y": 425.46875,
+  "y": 494.21875,
   "w": 320,
-  "h": 82,
-  "src": "assets/ui/tip.png"
+  "h": 149.578125,
+  "src": "assets/ui/goal.png"
  },
  {
   "name": "nav",

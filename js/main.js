@@ -1,4 +1,4 @@
-import { COIN_VALUE, createEconomy, fc, growth } from './economy.js';
+import { createEconomy, fc } from './economy.js';
 import { installPager } from './pager.js';
 import { icon } from './icons.js';
 import { createChildPhone, createFamilyPhone } from './phones.js';
@@ -47,52 +47,76 @@ function send(dir, count, arrive) {
 }
 const coins = (amount) => Math.min(9, Math.max(3, Math.round(amount / 8)));
 
+const answered = () => { mark('answer'); };
 eco.subscribe((type, data) => {
-  if (type === 'request') {
+  plantCard();
+  if (type === 'save' || type === 'withdraw' || type === 'goalDone' || type === 'goalNew') {
+    if (type === 'save') { mark('save'); if (lastName === 'plant') world?.feed(Math.min(4, Math.max(2, Math.round(data.amount / 5)))); }
+    if (type === 'goalDone') world?.pop(6);
+    child.ui.mood = type === 'save' || type === 'goalDone' ? 'contente' : 'calmo';
+    child.draw(); family.draw();
+    if (type === 'save') later(() => bump(childEl, '[data-cap=goal]'), 60);
+  } else if (type === 'mark') {
+    mark('task'); child.draw();
+    later(() => { setFocus(1); send(1, 3, () => { family.go('home'); bump(familyEl, '.task-req'); family.toast(`Bia marcou: ${data.name}`); }); }, 700);
+  } else if (type === 'undo') { child.draw(); family.draw();
+  } else if (type === 'confirm') {
+    answered(); family.draw();
+    later(() => { setFocus(0); send(-1, coins(data.amount), () => { child.go(child.ui.tab === 'tasks' ? 'tasks' : 'home'); child.toast(`A família confirmou! ${fc(data.amount)} entraram.`); }); }, 800);
+  } else if (type === 'notyet') {
+    answered(); family.draw();
+    later(() => { setFocus(0); child.go('tasks'); }, 800);
+  } else if (type === 'request') {
     mark('request'); child.draw({ keepScroll: false });
     later(() => { setFocus(1); send(1, coins(data.amount), () => { family.go('home'); bump(familyEl, '.req'); family.toast(`Bia pediu ${fc(data.amount)}`); }); }, 700);
   } else if (type === 'approve') {
-    mark('approve'); family.draw();
-    later(() => { setFocus(0); send(-1, coins(data.amount), () => { child.go('home'); bump(childEl, '.big'); child.toast('A Família aprovou seu resgate!'); }); }, 900);
+    answered(); family.draw();
+    later(() => { setFocus(0); send(-1, coins(data.amount), () => { child.go('home'); bump(childEl, '.big'); child.toast('A família aprovou sua troca!'); }); }, 900);
   } else if (type === 'reject') {
-    mark('approve'); family.draw();
+    answered(); family.draw();
     later(() => { setFocus(0); child.go('notes'); }, 900);
   } else if (type === 'bonus' || type === 'credit') {
-    if (type === 'bonus') mark('bonus');
+    if (type === 'bonus') world?.setGround(Math.min(3, eco.state.bonusPayments));
     family.draw();
     later(() => { setFocus(0); send(-1, coins(data.amount), () => { child.go('home'); bump(childEl, '.big'); child.toast(`Você ganhou ${fc(data.amount)}!`); }); }, 900);
   } else if (type === 'tip') {
     family.draw(); child.ui.tip = 0;
-    later(() => { child.go('home'); setFocus(0); bump(childEl, '[data-cap=tip]'); }, 900);
+    later(() => { child.go('home'); setFocus(0); bump(childEl, '.tipc'); }, 900);
   } else { child.draw(); family.draw(); }
 });
 document.querySelectorAll('#tasks button').forEach((b) => b.addEventListener('click', () => {
   const t = b.dataset.task;
-  if (t === 'request') { child.go('redeem'); setFocus(0); childEl.querySelector('#app-amount').focus({ preventScroll: true }); }
-  if (t === 'approve') { family.go('home'); setFocus(1); if (!eco.state.requests.length) family.toast('Nenhum pedido ainda. Peça no outro celular.', false); }
-  if (t === 'bonus') { family.go('member'); setFocus(1); }
+  if (t === 'save') { child.go('home'); setFocus(0); bump(childEl, '[data-cap=goal]'); }
+  if (t === 'task') { child.go('tasks'); setFocus(0); }
+  if (t === 'request') { child.go('trade'); setFocus(0); childEl.querySelector('#app-amount').focus({ preventScroll: true }); }
+  if (t === 'answer') {
+    family.go('home'); setFocus(1);
+    if (!eco.state.requests.length && !eco.state.tasks.marks.some((m) => m.state === 'waiting')) family.toast('Nada esperando ainda. Peça ou marque no outro celular.', false);
+  }
 }));
 document.querySelectorAll('.who button').forEach((b) => b.addEventListener('click', () => setFocus(+b.dataset.who)));
 mark();
 
-/* ---------- Calculadora de paciência ---------- */
-const rate = $('#rate'), months = $('#months');
-let plantGrow = 1, roll = 0, rollNow = 0; // roll: o planeta gira para a pilha mais alta ficar em pé e caber na tela
-function calc() {
-  const r = +rate.value, m = +months.value, g = growth(100, r, m), last = g[m];
-  rate.style.setProperty('--v', `${(r - 1) / 19 * 100}%`); months.style.setProperty('--v', `${(m - 1) / 11 * 100}%`);
-  $('#rate-v').textContent = `${r}%`; $('#months-v').textContent = m === 1 ? '1 mês' : `${m} meses`;
-  const out = $('#calc-out'); out.textContent = fc(last);
-  const note = document.createElement('small'); note.textContent = `eram ${fc(100)}. A espera rendeu ${fc(last - 100)}.`; out.append(note);
-  $('#coin-note').textContent = `Cada moeda na pilha vale FC ${COIN_VALUE}. Uma pilha por mês.`;
-  roll = (last / 100 - 1) / 7.92;
-  plantGrow = 0.3 + 0.7 * Math.min(1, m / 12 * (0.65 + r / 20 * 0.7));
-  world?.setTowers(g.map((v) => v / COIN_VALUE));
+/* ---------- A meta da cena da planta: a mesma do app de demonstração ---------- */
+function plantCard() {
+  const g = eco.state.goal, reached = !g.done && g.saved >= g.target;
+  $('#plant-name').textContent = g.done ? `Meta concluída: ${g.name}` : g.name;
+  $('#plant-nums').textContent = `${fc(g.done ? g.target : g.saved)} de ${fc(g.target)}`;
+  $('#plant-bar').style.width = `${Math.min(100, (g.done ? 1 : g.saved / g.target) * 100)}%`;
+  $('#plant-bar').parentElement.setAttribute('aria-valuenow', Math.round((g.done ? 1 : g.saved / g.target) * 100));
+  const btn = $('#plant-save');
+  btn.textContent = g.done ? 'Começar outra meta' : reached ? 'Concluir meta' : 'Guardar FC 10';
+  $('#plant-note').textContent = g.done ? 'Os FC voltaram a ficar livres. Meta nova começa num broto.'
+    : reached ? 'Juntou tudo! A planta floresceu.' : eco.free() < 1 ? 'Sem FC livres agora. Na demonstração, a família pode adicionar mais.' : `Livre para guardar: ${fc(eco.free())}`;
 }
-rate.addEventListener('input', calc); months.addEventListener('input', calc);
+$('#plant-save').addEventListener('click', () => {
+  const g = eco.state.goal;
+  if (g.done) eco.newGoal(); else if (g.saved >= g.target) eco.completeGoal(); else eco.save(10);
+});
+plantCard();
 
 /* ---------- Poses: onde cada coisa fica em cada parte da rolagem ---------- */
-const BASE = { px: 0, py: -10, pz: 0, ps: 1, pr: 0, pa: 0, gs: 1, pl: 1, tw: 0, ax: 0, ay: -7.5, az: 0, arx: 0, ary: 0, arz: 0, as: 1, bx: 4, by: -7.5, brx: 0, bry: 0, hw: 0, c1: 0, c2: 0, c3: 0, cl: 0, st: 0, sway: 1, top: '#4fc0fa', bot: '#a5e2ff' };
+const BASE = { px: 0, py: -10, pz: 0, ps: 1, pr: 0, pa: 0, gs: 1, pl: 0.62, ax: 0, ay: -7.5, az: 0, arx: 0, ary: 0, arz: 0, as: 1, bx: 4, by: -7.5, brx: 0, bry: 0, hw: 0, c1: 0, c2: 0, c3: 0, cl: 0, st: 0, sway: 1, top: '#4fc0fa', bot: '#a5e2ff' };
 function poses() {
   const { halfW: w, halfH: h } = world?.size ?? { halfW: 5, halfH: 3.15 };
   const P = portrait();
@@ -111,9 +135,9 @@ function poses() {
       : { px: w * 0.5, py: -4.72, ps: 1.05, top: '#35b0f5', bot: '#a9e4ff', cl: 1 },
     open: { ...pink, ...ph, py: -9.6, px: P ? 0 : w * 0.5, arx: 0.16, ary: P ? -0.72 : -0.82, hw: P ? 0.8 : 1, c1: 1, c2: 1, c3: 1, as: ph.as * 0.82, ax: P ? 0.28 : w * 0.5, ay: P ? ph.ay + 0.1 : -0.35 },
     balance: { ...pink, ...ph, arx: 0.08, ary: -0.42, c2: 1, c3: 1 },
-    bonus: { ...pink, ...ph, arx: 0.05, ary: 0.4, c3: 1 },
-    tip: { ...pink, ...ph, arx: 0.02, ary: -0.2 },
-    grow: { ...(P ? { px: 0.02, py: -h + 0.5 - 2.6 * gp, ps: gp, gs: roomy(textEnd.grow, 1.1, 0.72 * gp) / gp, pa: 0.26, pr: 0.3 * rollNow } : { px: Math.min(w * 0.5, 2.7), py: -4.1, ps: Math.min(0.98, w * 0.19), gs: 0.72, pa: 0.3, pr: 0.24 * rollNow }), tw: 1, ay: 7.5, as: ph.as, ax: ph.ax, top: '#ffd23f', bot: '#fff0a8', pl: null },
+    week: { ...pink, ...ph, arx: 0.05, ary: 0.4, c3: 1 },
+    goal: { ...pink, ...ph, arx: 0.02, ary: -0.2 },
+    plant: { ...(P ? { px: 0.05, py: -h - 2.25, ps: 1, gs: roomy(textEnd.plant, 0.7, 0.95) } : { px: w * 0.5, py: -4.95, ps: 1, gs: 1 }), ay: 7.5, as: ph.as, ax: ph.ax, top: '#ffd23f', bot: '#fff0a8', pl: null },
     demo: P ? { ...D, ax: -focusNow * gap, bx: gap * (1 - focusNow), by: D.ay, top: '#7a28a0', bot: '#a546cf', sway: 0 }
       : { ax: bx - 2.3 * s2 - 0.24, bx, ay: -0.2, by: -0.2, as: s2, top: '#7a28a0', bot: '#a546cf', sway: 0 },
     end: P ? { px: 0, py: -h - 1.45, ps: 0.75, gs: 0.9, ay: -9, by: -9, top: '#1f0c33', bot: '#5b2380', st: 1 }
@@ -122,14 +146,14 @@ function poses() {
 }
 const scenes = [...document.querySelectorAll('.scene')].map((el) => ({ el, pose: el.dataset.pose ?? 'hero' }));
 let keys = [];
-const textEnd = { hero: 0, grow: 0 }; // onde o texto termina, em px da tela
+const textEnd = { hero: 0, plant: 0 }; // onde o texto termina, em px da tela
 function layout() {
   const vh = viewH(), end = (el) => el.offsetTop + el.offsetHeight;
   if (world) {
     const { W, halfW, halfH } = world.size, d = poses().demo;
     root.style.setProperty('--phone-x', `${((d.ax - 1.17 * d.as) / halfW + 1) / 2 * W}px`); root.style.setProperty('--phone-y', `${(1 - (d.ay + 2.27 * d.as) / halfH) / 2 * vh}px`);
   }
-  textEnd.hero = end($('#inicio .copy > p')); textEnd.grow = end($('.calc'));
+  textEnd.hero = end($('#inicio .acts')); textEnd.plant = end($('#plant-card'));
   keys = scenes.flatMap(({ el, pose }) => { const a = el.offsetTop, b = Math.max(a, a + el.offsetHeight - vh); return [{ y: a, pose }, { y: b, pose }]; });
 }
 const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
@@ -139,7 +163,7 @@ function at(y) {
   let i = 0; while (i < keys.length - 2 && y >= keys[i + 1].y) i++;
   const a = keys[i], b = keys[i + 1], t = Math.min(1, Math.max(0, (y - a.y) / Math.max(1, b.y - a.y)));
   const all = poses(), pa = { ...BASE, ...all[a.pose] }, pb = { ...BASE, ...all[b.pose] }, out = {};
-  if (pa.pl === null) pa.pl = plantGrow; if (pb.pl === null) pb.pl = plantGrow;
+  if (pa.pl === null) pa.pl = eco.plant(); if (pb.pl === null) pb.pl = eco.plant();
   // o que está fora de cena acompanha o vizinho, sem atravessar a tela
   if (pa.ay < -7) pa.ax = pb.ax; if (pb.ay > 7) pb.ax = pa.ax;
   const e = t * t * (3 - 2 * t);
@@ -179,7 +203,6 @@ function frame(ms) {
   heldY = editing() ? heldY ?? scrollY : null; const goal = heldY ?? scrollY;
   scrollNow = still ? goal : mix(scrollNow, goal, 1 - Math.exp(-9 * dt)); if (Math.abs(scrollNow - goal) < 0.3) scrollNow = goal;
   focusNow = still ? focus : mix(focusNow, focus, 1 - Math.exp(-6 * dt));
-  rollNow = still ? roll : mix(rollNow, roll, 1 - Math.exp(-5 * dt));
   const p = at(scrollNow), up = keyboardLift();
   lift = still ? up : mix(lift, up, 1 - Math.exp(-10 * dt)); if (lift < 0.5) lift = 0;
   root.classList.toggle('typing', up > 0);
@@ -188,7 +211,7 @@ function frame(ms) {
     lastName = p.name; demoOn = p.name === 'demo';
     root.classList.toggle('demo-on', demoOn);
     childEl.inert = familyEl.inert = !demoOn;
-    if (['open', 'balance', 'bonus', 'tip'].includes(p.name) && child.ui.tab !== 'home') child.go('home');
+    if (['open', 'balance', 'week', 'goal'].includes(p.name) && child.ui.tab !== 'home') child.go('home');
     for (const s of scenes) s.el.classList.toggle('on', s.pose === p.name);
   }
   const box = $('#familia').getBoundingClientRect(), covered = box.top <= 0 && box.bottom >= innerHeight;
@@ -218,7 +241,6 @@ $('#share').addEventListener('click', async () => {
   world?.pop(8);
 });
 
-calc();
 (async () => {
   try {
     await Promise.all([document.fonts.load('40px Bagel'), document.fonts.load('700 16px Jakarta')]).catch(() => {});
@@ -226,10 +248,10 @@ calc();
     world = createWorld({ canvas: $('#gl'), stage: $('#stage'), childEl, familyEl, still });
   } catch (err) { console.warn('Sem WebGL, usando a versão simples.', err); return noWebGL(); }
   let saved = 0;
-  const feed = () => { saved++; world.pop(3); $('#pig-count').textContent = `Você guardou FC ${saved} no cofrinho.`; };
+  const feed = () => { saved++; world.feed(1); $('#pig-count').textContent = `Você guardou FC ${saved} no cofrinho.`; };
   $('#pig-btn').addEventListener('click', feed);
-  const free = (e) => !e.target.closest('a,button,input,textarea,summary,.screen,.solid,.calc');
-  addEventListener('click', (e) => { if (free(e) && ['hero', 'grow', 'end'].includes(lastName) && world.overPig(e.clientX, e.clientY)) feed(); });
+  const free = (e) => !e.target.closest('a,button,input,textarea,summary,.screen,.solid,.calc,.goalbox');
+  addEventListener('click', (e) => { if (free(e) && ['hero', 'plant', 'end'].includes(lastName) && world.overPig(e.clientX, e.clientY)) feed(); });
   let drag = null;
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && free(e)) drag = e.clientX; });
   addEventListener('pointerup', () => { drag = null; });
@@ -237,10 +259,10 @@ calc();
     if (e.pointerType !== 'mouse') return;
     world.pointer(e.clientX, e.clientY);
     if (drag !== null && !demoOn) { world.nudge((e.clientX - drag) * 0.008); drag = e.clientX; }
-    document.body.style.cursor = free(e) && ['hero', 'grow', 'end'].includes(lastName) && world.overPig(e.clientX, e.clientY) ? 'pointer' : '';
+    document.body.style.cursor = free(e) && ['hero', 'plant', 'end'].includes(lastName) && world.overPig(e.clientX, e.clientY) ? 'pointer' : '';
   });
   addEventListener('resize', () => resize()); new ResizeObserver(layout).observe(document.body);
   pager = installPager({ sections: [...document.querySelectorAll('.scene,.solid')], still, busy: editing });
-  resize(true); calc(); scrollNow = scrollY; requestAnimationFrame(frame);
+  resize(true); scrollNow = scrollY; requestAnimationFrame(frame);
   Object.assign(window, { __mfc: { eco, world } });
 })();

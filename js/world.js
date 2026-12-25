@@ -7,9 +7,10 @@
 import * as THREE from 'three';
 import { CSS3DRenderer, CSS3DObject } from 'three/addons/CSS3DRenderer.js';
 import { UI_PARTS } from './ui-parts.js';
+import { COIN_PATHS } from './art.js';
 
 const { clamp, lerp, damp } = THREE.MathUtils;
-const INK = '#5b2a12', LEAF_INK = '#1d5a34', PLUM = '#2e1530';
+const INK = '#43203f', LEAF_INK = '#1d5b33', PLUM = '#2e1530'; // traço do porquinho do app
 const FOV = 35, CAM = 10;
 export const VIEW_H = 2 * CAM * Math.tan((FOV / 2) * Math.PI / 180);
 const S = 4.3 / 740; // px do app -> unidades do mundo
@@ -59,16 +60,13 @@ const coinGeo = new THREE.CylinderGeometry(1, 1, 0.3, 36);
 const coinHull = new THREE.CylinderGeometry(1.13, 1.13, 0.52, 36);
 let coinMats;
 function makeCoinMats() {
-  const cap = canvasTex(256, 256, (g) => {
-    const disc = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(128, 128, r, 0, 7); g.fill(); };
-    disc(128, '#ffc62e'); disc(104, '#e88a12'); disc(97, '#ffb21f');
-    g.save(); g.beginPath(); g.arc(128, 128, 97, 0, 7); g.clip(); g.translate(128, 128); g.rotate(-0.7);
-    g.fillStyle = '#ffd95e'; g.fillRect(-120, -52, 240, 30); g.fillRect(-120, -12, 240, 10); g.restore();
-    g.font = '104px Bagel, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    g.lineWidth = 14; g.strokeStyle = '#c96a08'; g.strokeText('FC', 128, 134); g.fillStyle = '#fff6d2'; g.fillText('FC', 128, 134);
-  });
+  // A face da moeda é o mesmo desenho do app (art.js), pintado num canvas quando a imagem carrega.
+  const cap = canvasTex(256, 256, (g) => { g.fillStyle = '#f6b52e'; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill(); });
+  const img = new Image();
+  img.onload = () => { const c = cap.image.getContext('2d'); c.clearRect(0, 0, 256, 256); c.drawImage(img, 0, 0, 256, 256); cap.needsUpdate = true; };
+  img.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256">${COIN_PATHS}</svg>`)}`;
   cap.center.set(0.5, 0.5); cap.rotation = Math.PI / 2;
-  coinMats = [toon('#f2a01c'), toon('#fff', { map: cap }), toon('#fff', { map: cap })];
+  coinMats = [toon('#e89a1c'), toon('#fff', { map: cap }), toon('#fff', { map: cap })];
 }
 function makeCoin(r = 0.2) {
   const g = new THREE.Group(); g.add(new THREE.Mesh(coinGeo, coinMats), new THREE.Mesh(coinHull, flat(INK, { side: THREE.BackSide }))); g.scale.setScalar(r); return g;
@@ -103,6 +101,15 @@ function makePlant() {
     const leaf = makeLeaf(); leaf.rotation.z = rz; g.add(tube, line, leaf);
     return { curve, a, b, size, rz, n, tube, line, leaf };
   });
+  const petal = ball(0.075, 0.1, 0.035, 14), pMat = toon('#f7a8e0'), pInk = ink('#7b2a73', 0.018);
+  const blooms = [0, 3, 4].map((si) => {
+    const f = new THREE.Group(), bud = part(f, ball(0.07, 0.11, 0.07, 14), pMat, { line: pInk });
+    const open = new THREE.Group(); f.add(open);
+    for (let k = 0; k < 5; k++) { const pg = part(open, petal, pMat, { line: pInk, rot: [0, 0, k * Math.PI * 0.4] }); pg.children.forEach((m) => m.position.y = 0.09); }
+    part(open, ball(0.06, 0.06, 0.05, 14), toon('#ffc94a'), { at: [0, 0, 0.03], line: pInk });
+    g.add(f); f.visible = false;
+    return { f, bud, open, stem: stems[si] };
+  });
   return {
     group: g,
     set(k, t) {
@@ -113,6 +120,15 @@ function makePlant() {
         s.leaf.scale.setScalar(Math.max(0.001, s.size * (0.3 * smooth(p * 6) + 0.7 * back((p - 0.45) / 0.55))));
         s.leaf.rotation.z = s.rz + Math.sin(t * 1.4 + i * 1.7) * 0.06; s.leaf.rotation.y = Math.sin(t * 0.9 + i) * 0.16;
       }
+      for (const [i, b] of blooms.entries()) {
+        const on = k >= 0.75; b.f.visible = on;
+        if (!on) continue;
+        b.stem.curve.getPoint(1, b.f.position); b.f.position.y += 0.1 + i * 0.02; b.f.position.z += 0.1;
+        const full = clamp((k - 0.97) / 0.03, 0, 1);
+        b.bud.visible = full < 0.5; b.open.visible = full >= 0.5;
+        b.f.scale.setScalar(full >= 0.5 ? 0.7 + 0.5 * back(full) : 0.5 + 0.5 * back((k - 0.75) / 0.1));
+        b.f.rotation.z = Math.sin(t * 1.2 + i) * 0.1;
+      }
       g.rotation.z = Math.sin(t * 0.8) * 0.02;
     },
   };
@@ -120,33 +136,33 @@ function makePlant() {
 
 /* ---------- Porquinho ---------- */
 function makePig() {
-  const pig = new THREE.Group(), skin = toon('#ffb67a'), pink = toon('#ff8d62');
-  part(pig, ball(0.8, 0.72, 0.96, 40), skin, { at: [0, 0.9, 0] });
+  const pig = new THREE.Group(), skin = toon('#ff9c8c'), inner = flat('#e4606b'), leg = toon('#e9786e');
+  part(pig, ball(0.92, 0.82, 0.8, 44), skin, { at: [0, 0.95, 0] });
+  part(pig, ball(0.2, 0.11, 0.05), flat('#ffc4b4'), { at: [-0.52, 1.42, 0.5], rot: [-0.3, -0.5, 0.6], line: null });
+  const earGeo = new THREE.ConeGeometry(0.3, 0.55, 24).scale(1, 1, 0.42), earIn = new THREE.ConeGeometry(0.18, 0.34, 20).scale(1, 1, 0.3);
   for (const x of [-1, 1]) {
-    part(pig, new THREE.CapsuleGeometry(0.19, 0.2, 6, 14), skin, { at: [x * 0.4, 0.22, 0.42] });
-    part(pig, new THREE.CapsuleGeometry(0.19, 0.2, 6, 14), skin, { at: [x * 0.4, 0.22, -0.48] });
-    const ear = part(pig, ball(0.21, 0.32, 0.09), skin, { at: [x * 0.47, 1.6, 0.42], rot: [0.25, x * 0.3, -x * 0.42] });
-    ear.add(new THREE.Mesh(ball(0.12, 0.2, 0.05).translate(0, -0.03, 0.065), pink));
-    part(pig, ball(0.095, 0.12, 0.06), flat('#3a1a12'), { at: [x * 0.34, 1.06, 0.84], rot: [0, x * 0.35, 0], line: null });
-    part(pig, ball(0.034, 0.04, 0.02, 12), flat('#fff'), { at: [x * 0.34 - 0.03, 1.11, 0.9], line: null });
-    part(pig, ball(0.12, 0.075, 0.03), flat('#ff7f63'), { at: [x * 0.53, 0.83, 0.71], rot: [0, x * 0.65, 0], line: null });
-    part(pig, ball(0.042, 0.068, 0.03, 12), flat('#7a2f1c'), { at: [x * 0.095, 0.86, 1.165], line: null });
+    part(pig, new THREE.CapsuleGeometry(0.17, 0.18, 6, 14), leg, { at: [x * 0.42, 0.2, 0.3] });
+    part(pig, new THREE.CapsuleGeometry(0.17, 0.18, 6, 14), leg, { at: [x * 0.42, 0.2, -0.3] });
+    const ear = part(pig, earGeo, skin, { at: [x * 0.56, 1.66, 0.06], rot: [-0.2, 0, -x * 0.62] });
+    const ei = new THREE.Mesh(earIn, inner); ei.position.set(0, -0.05, 0.08); ear.add(ei);
+    part(pig, ball(0.095, 0.115, 0.05), flat('#3a1732'), { at: [x * 0.36, 1.1, 0.71], rot: [0, x * 0.42, 0], line: null });
+    part(pig, ball(0.034, 0.036, 0.02, 12), flat('#fff'), { at: [x * 0.36 + 0.03, 1.15, 0.76], line: null });
+    part(pig, ball(0.14, 0.085, 0.03), flat('#f2788a'), { at: [x * 0.62, 0.82, 0.5], rot: [0, x * 0.78, 0], line: null });
+    part(pig, ball(0.042, 0.068, 0.03, 12), flat('#a3364b'), { at: [x * 0.1, 0.84, 0.95], line: null });
   }
-  part(pig, ball(0.27, 0.215, 0.2), pink, { at: [0, 0.86, 0.97] });
-  const smile = new THREE.TorusGeometry(0.17, 0.022, 6, 18, Math.PI * 0.8);
-  part(pig, smile, flat(INK), { at: [0, 0.72, 0.97], rot: [0.35, 0, Math.PI * 1.1], line: null });
+  part(pig, ball(0.34, 0.24, 0.17), toon('#ffb9a8'), { at: [0, 0.84, 0.8] });
+  part(pig, new THREE.TorusGeometry(0.13, 0.024, 6, 18, Math.PI * 0.8), flat(INK), { at: [0, 0.6, 0.73], rot: [0.5, 0, Math.PI * 1.1], line: null });
+  // a fenda do cofrinho, em cima, por onde entram as moedas
+  part(pig, new THREE.CapsuleGeometry(0.045, 0.32, 4, 10), flat(INK), { at: [0, 1.755, 0.08], rot: [-0.2, 0, Math.PI / 2], line: null });
   const tail = new THREE.CatmullRomCurve3(Array.from({ length: 16 }, (_, i) => new THREE.Vector3(Math.cos(i * 0.62) * 0.1, Math.sin(i * 0.62) * 0.1 + i * 0.008, -i * 0.018)));
-  part(pig, new THREE.TubeGeometry(tail, 40, 0.035, 7), skin, { at: [0, 1.1, -0.95], line: ink(INK, 0.026) });
-  for (const [x, y, z, rx, rz] of [[-0.3, 1.62, 0.1, 0.1, 0.2], [0.32, 1.6, -0.05, 0.05, -0.2], [0.02, 1.64, -0.3, -0.1, 0], [-0.22, 1.76, 0.12, 0.7, 0.25], [0.25, 1.76, 0.08, 0.2, -0.12], [0.02, 1.72, 0.32, 0.5, 0]]) {
-    const c = makeCoin(0.29); c.position.set(x, y, z); c.rotation.set(rx, 0, rz); pig.add(c);
-  }
-  const plant = makePlant(); plant.group.position.y = 1.7; plant.group.scale.setScalar(0.92); pig.add(plant.group);
+  part(pig, new THREE.TubeGeometry(tail, 40, 0.035, 7), skin, { at: [0.3, 1.0, -0.78], line: ink(INK, 0.026) });
+  const plant = makePlant(); plant.group.position.set(0, 1.72, -0.14); plant.group.scale.setScalar(0.92); pig.add(plant.group);
   const hit = new THREE.Mesh(ball(1, 1, 1.15, 12), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 1; pig.add(hit);
   return { group: pig, plant, hit };
 }
 
-/* ---------- Planeta e torres ---------- */
-const R = 3, MONTHS = 13, MAX_COINS = 37, CR = 0.088, CH = 0.062;
+/* ---------- Planeta ---------- */
+const R = 3;
 function makePlanet() {
   const g = new THREE.Group();
   const map = canvasTex(2048, 1024, (c, w, h) => {
@@ -163,26 +179,26 @@ function makePlanet() {
   for (const [x, z, s, r] of [[-1, -0.35, 0.95, 0.75], [-1.3, 0.1, 0.62, 1.15], [1.02, -0.4, 0.95, -0.75], [1.35, 0.05, 0.62, -1.15]]) {
     const l = makeLeaf(); l.position.set(x * 0.92, Math.sqrt(R * R - x * x - z * z) - 0.08, z); l.rotation.z = r; l.scale.setScalar(s); pivot.add(l);
   }
-  const towers = [new THREE.InstancedMesh(coinGeo, coinMats, MONTHS * MAX_COINS), new THREE.InstancedMesh(coinHull, flat(INK, { side: THREE.BackSide }), MONTHS * MAX_COINS)];
-  for (const t of towers) { t.frustumCulled = false; g.add(t); }
-  const now = new Float32Array(MONTHS), target = new Float32Array(MONTHS), o = new THREE.Object3D();
+  // Margaridas no chão: cada Bônus de Paciência pago acende um grupo (até três), como no app.
+  const petal = ball(0.05, 0.08, 0.02, 10), white = toon('#fff6fd'), mid = toon('#f6b52e');
+  const daisies = [[[-0.7, 0.35], [0.85, 0.3]], [[-1.15, 0.05], [1.2, 0.1], [0.4, 0.55]], [[-0.35, 0.62], [1.45, -0.2], [-1.5, -0.15]]].map((grp) => grp.map(([x, z]) => {
+    const d = new THREE.Group(), y = Math.sqrt(R * R - x * x - z * z);
+    d.position.set(x, y, z); d.lookAt(0, 0, 0); d.rotateX(-Math.PI / 2);
+    const head = new THREE.Group(); head.position.y = 0.16; head.rotation.x = 0.9; d.add(head);
+    for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(petal, white); m.position.set(Math.sin(k * 1.257) * 0.07, Math.cos(k * 1.257) * 0.07, 0); m.rotation.z = -k * 1.257; head.add(m); }
+    head.add(new THREE.Mesh(ball(0.04, 0.04, 0.03, 10), mid));
+    d.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 5).translate(0, 0.08, 0), toon('#4c9440'))));
+    d.visible = false; d.scale.setScalar(0.001); pivot.add(d); return d;
+  }));
+  let shown = 0;
   return {
     group: g, pivot,
-    setTargets: (a) => target.set(a.concat(Array(MONTHS).fill(0)).slice(0, MONTHS)),
-    update(dt, reveal, still) {
-      let n = 0;
-      for (let m = 0; m < MONTHS; m++) {
-        const goal = target[m] * smooth(reveal * 2.2 - m * 0.09);
-        now[m] = still ? goal : damp(now[m], goal, 7, dt);
-        const a = 0.07 - m * 0.061;
-        for (let i = 0; i < MAX_COINS && i < now[m] - 0.02; i++) {
-          const frac = Math.min(1, now[m] - i), y = R + CH * (i + frac / 2); // a última moeda é uma fração
-          o.position.set(Math.sin(-a) * y, Math.cos(a) * y, 0.1 + Math.sin(i * 2.3 + m) * 0.012);
-          o.rotation.set(0.12, i * 0.7, a, 'ZXY'); o.scale.set(CR, CH / 0.3 * 0.94 * frac, CR); o.updateMatrix();
-          for (const t of towers) t.setMatrixAt(n, o.matrix); n++;
-        }
-      }
-      for (const t of towers) { t.count = n; t.visible = n > 0; t.instanceMatrix.needsUpdate = true; }
+    setGround(n) { shown = n; },
+    update(dt, still) {
+      daisies.forEach((grp, gi) => grp.forEach((d) => {
+        const goal = gi < shown ? 1 : 0, s = still ? goal : damp(d.scale.x, goal, 6, dt);
+        d.scale.setScalar(Math.max(0.001, s)); d.visible = s > 0.01;
+      }));
     },
   };
 }
@@ -296,11 +312,17 @@ export function createWorld({ canvas, stage, childEl, familyEl, still }) {
     pointer(x, y) { mouse.set(x / W * 2 - 1, 1 - y / H * 2); },
     overPig(x, y) { ray.setFromCamera(v.set(x / W * 2 - 1, 1 - y / full * 2, 0), camera); return ray.intersectObject(pig.hit).length > 0; },
     nudge(dx) { spin += dx; },
-    setTowers: (a) => planet.setTargets(a),
+    setGround: (n) => planet.setGround(n),
     /** Moedas saltando do porquinho. */
     pop(n = 3) {
       if (still) return; hop = 1; pig.group.localToWorld(v.set(0, 2, 0.4));
       for (let i = 0; i < n; i++) { const c = spawn(0.15 + Math.random() * 0.06); c.position.copy(v); loose.push({ c, vx: (Math.random() - 0.5) * 3.4, vy: 3.6 + Math.random() * 2, vz: 1 + Math.random() * 1.6, t: 0 }); }
+    },
+    /** Moedas caindo na fenda do porquinho, ao guardar na meta. */
+    feed(n = 3) {
+      if (still) return;
+      pig.group.localToWorld(v.set(0, 1.8, 0.08)); const slot = v.clone();
+      for (let i = 0; i < n; i++) { const c = spawn(0.17); c.position.set(slot.x + (i - (n - 1) / 2) * 0.05, slot.y + 2.4 + i * 0.5, slot.z); c.rotation.set(Math.PI / 2, 0, 0); loose.push({ c, slot, drop: true, delay: i * 0.12, t: 0 }); }
     },
     /** Moedas de um celular ao outro. dir 1 = criança -> Família. */
     fly(dir, count, done) {
@@ -317,9 +339,9 @@ export function createWorld({ canvas, stage, childEl, familyEl, still }) {
       planet.group.visible = p.py > -9.5;
       hop = Math.max(0, hop - dt * 1.7); const j = Math.sin(hop * Math.PI), sq = hop > 0 ? Math.sin(hop * Math.PI * 3) * 0.09 * hop : Math.sin(t * 2.2) * 0.008;
       pig.group.position.y = R - 0.03 + j * 0.5; pig.group.scale.set(p.gs * (1 - sq), p.gs * (1 + sq), p.gs * (1 - sq));
-      pig.group.rotation.y = -0.55 + look.x * 0.35;
+      pig.group.rotation.y = -0.22 + look.x * 0.35;
       plantK = still ? p.pl : damp(plantK, p.pl, 2.2, dt); pig.plant.set(plantK, t);
-      planet.update(dt, p.tw, still);
+      planet.update(dt, still);
 
       spin = damp(spin, 0, 1.6, dt);
       A.group.position.set(p.ax, p.ay + Math.sin(t * 0.9) * 0.05 * p.sway, p.az); A.group.scale.setScalar(p.as); A.group.rotation.set(p.arx - look.y * 0.06 * p.sway, p.ary + look.x * 0.14 * p.sway + spin, p.arz);
@@ -333,7 +355,12 @@ export function createWorld({ canvas, stage, childEl, familyEl, still }) {
 
       for (let i = loose.length - 1; i >= 0; i--) {
         const o = loose[i]; o.t += dt; let dead;
-        if (o.from) {
+        if (o.drop) {
+          const k = Math.max(0, o.t - o.delay); o.c.visible = o.t >= o.delay;
+          o.c.position.y -= Math.min(o.c.position.y - o.slot.y, k * k * 22 * dt + dt * 2);
+          o.c.rotation.y += dt * 6;
+          if (o.c.position.y - o.slot.y < 0.02) { o.c.scale.multiplyScalar(0.7); if (o.c.scale.x < 0.03) { dead = true; hop = Math.max(hop, 0.6); } }
+        } else if (o.from) {
           const k = clamp((o.t - o.delay) / 1.15, 0, 1), e = smooth(k), s = o.from.group.position, q = o.to.group.position;
           o.c.position.set(lerp(s.x, q.x, e) + o.off * Math.sin(k * Math.PI), lerp(s.y, q.y, e) + Math.sin(k * Math.PI) * 1 + o.off, -0.35 + Math.sin(k * Math.PI) * 2.1);
           o.c.scale.setScalar(0.27); o.c.rotation.set(Math.PI / 2 + k * 6, k * 9, 0); o.c.visible = k > 0; dead = k === 1; if (dead) o.done?.();

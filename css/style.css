@@ -11,7 +11,7 @@ body{margin:0;background:var(--sky);color:var(--ink);font:500 17px/1.55 Jakarta,
 #stage .screen{pointer-events:none!important}
 .demo-on #stage .screen{pointer-events:auto!important}
 main{position:relative;z-index:3;pointer-events:none}
-a,button,input,summary,.solid,.calc{pointer-events:auto}
+a,button,input,summary,.solid,.goalbox{pointer-events:auto}
 h1,h2{font-family:Bagel,Jakarta,sans-serif;font-weight:400;line-height:1.02;letter-spacing:-.01em;margin:0;text-wrap:balance}
 h1{font-size:clamp(38px,5.2vw,76px)}
 h2{font-size:clamp(34px,4.3vw,62px)}
@@ -38,18 +38,8 @@ small{font-size:14px}
 .hero .copy{width:min(47vw,720px)}
 .copy>p{font-size:clamp(17px,1.35vw,20px)}
 .count{min-height:28px;font-weight:800}
-.calc{margin-top:22px;background:#fff;border-radius:28px;padding:22px 24px 18px;display:grid;gap:8px;max-width:460px;box-shadow:0 6px 0 #2e15301f}
-.calc output{font:400 clamp(28px,2.7vw,38px)/1.1 Bagel,sans-serif;padding-bottom:6px;font-variant-numeric:tabular-nums}
-.calc output small{display:block;font:600 15px/1.4 Jakarta,sans-serif;margin-top:6px}
-.calc label{display:flex;justify-content:space-between;font-weight:700;font-size:15px}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:-8px 0;background:none;cursor:grab;touch-action:pan-y}
-input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--p) var(--v,50%),#f0d6ea var(--v,50%))}
-input[type=range]::-moz-range-track{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--p) var(--v,50%),#f0d6ea var(--v,50%))}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-10px;border-radius:50%;background:var(--gold);border:4px solid var(--ink)}
-input[type=range]:focus-visible{outline:0}input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px #fff,0 0 0 7px var(--p)}input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px #fff,0 0 0 7px var(--p)}
-input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--gold);border:4px solid var(--ink)}
 .demo .copy{width:min(34vw,470px)}
-#tasks{list-style:none;padding:0;margin:24px 0 16px;display:grid;gap:10px}
+#tasks{list-style:none;padding:0;margin:20px 0 14px;display:grid;gap:8px}
 #tasks button{width:100%;display:grid;grid-template-columns:32px 1fr;column-gap:14px;text-align:left;align-items:center;background:#ffffff24;color:inherit;border:0;border-radius:20px;padding:13px 16px;font:inherit;cursor:pointer;transition:background .2s}
 #tasks button::before{content:"";grid-row:span 2;width:30px;height:30px;border-radius:50%;border:3px solid currentColor;display:grid;place-items:center;font:800 17px/1 Jakarta}
 #tasks b{font-size:17px}#tasks span{font-size:15px;line-height:1.35}
@@ -76,7 +66,7 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 
 details{border-bottom:2px solid #42234326;padding:4px 0}summary{cursor:pointer;font-weight:800;font-size:19px;padding:16px 36px 16px 0;list-style:none;position:relative}
 summary::-webkit-details-marker{display:none}summary::after{content:"+";position:absolute;right:4px;top:8px;font:400 30px/1.2 Bagel;color:var(--p)}details[open] summary::after{content:"–"}details p{padding:0 0 18px;max-width:60ch}
 .end .pin{flex-direction:column;justify-content:flex-start;text-align:center;padding-top:11svh}.end .copy{width:min(92vw,760px)}.end .copy p{margin-inline:auto}.end .acts{justify-content:center}
-.end footer{margin-top:auto;align-self:center;font-size:14px;font-weight:700;color:var(--ink);background:#fffc;border-radius:20px;padding:6px 16px}
+.end footer a{color:inherit}.end footer{margin-top:auto;align-self:center;font-size:14px;font-weight:700;color:var(--ink);background:#fffc;border-radius:20px;padding:6px 16px}
 
 /* Retrato e telas estreitas: texto em cima, 3D embaixo */
 @media(max-aspect-ratio:11/10){
@@ -84,7 +74,7 @@ summary::-webkit-details-marker{display:none}summary::after{content:"+";position
   .copy,.hero .copy,.demo .copy{width:100%;max-width:640px;margin-inline:auto}
   h1{font-size:clamp(34px,8.6vw,64px)}h2{font-size:clamp(30px,7.6vw,56px)}
   .copy>p{margin-top:12px;font-size:clamp(16px,2.3vw,20px)}.acts{margin-top:18px;gap:10px}
-  .calc{margin-top:14px;padding:16px 18px 12px;gap:6px;max-width:none}
+  .goalbox{margin-top:14px;padding:14px 16px 10px;max-width:none}
   .demo .pin{padding-top:70px}.demo .copy{text-align:center}.demo .copy>p,.demo .copy>small,#tasks{display:none}
   .demo h2{font-size:clamp(24px,5.4vw,36px)}
   .tools{display:flex;justify-content:center;gap:10px;margin-top:10px}.theme{position:relative;left:auto;top:auto;height:52px;border-radius:26px}.theme::before{top:6px}
@@ -103,7 +93,7 @@ summary::-webkit-details-marker{display:none}summary::after{content:"+";position
 @media(max-width:600px){.top nav a:not(.btn){display:none}dl{grid-template-columns:minmax(0,1fr)}.btn{min-height:50px;padding:0 17px;font-size:15px}.brand{font-size:18px!important;gap:8px}}
 @media(max-height:620px) and (min-aspect-ratio:11/10){h1{font-size:40px}h2{font-size:34px}.pin{padding-top:64px;padding-bottom:12px}#tasks span{display:none}#tasks{margin:12px 0;gap:6px}}
 
-@media(max-aspect-ratio:11/10) and (max-height:720px){[data-pose=grow] .copy>p{display:none}.calc output{font-size:26px;padding-bottom:0}}
+@media(max-aspect-ratio:11/10) and (max-height:720px){[data-pose=plant] .copy>p{display:none}}
 
 /* teclado do celular aberto: só o app na tela */
 .top,.demo .copy{transition:opacity .2s}.typing .top,.typing .demo .copy{opacity:0;visibility:hidden}
@@ -113,3 +103,15 @@ summary::-webkit-details-marker{display:none}summary::after{content:"+";position
 .no-gl .top{position:absolute}.no-gl .theme{position:relative;left:auto;top:auto}.no-gl .scene{height:auto}.no-gl .pin{position:static;height:auto;min-height:60svh}
 .no-gl .demo .pin{flex-wrap:wrap;gap:32px}.no-gl .screen{pointer-events:auto;box-shadow:0 0 0 8px var(--ink)}.no-gl .who,.no-gl #pig-btn{display:none}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+/* Cena da planta: a meta da Bia, a mesma do app de demonstração */
+.goalbox{margin-top:22px;background:#fff;border-radius:28px;padding:20px 22px 14px;display:grid;gap:10px;max-width:440px;box-shadow:0 6px 0 #2e15301f}
+.goalbox small{font-weight:700;color:#755a76}
+.goalrow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.goalrow b{font:400 clamp(24px,2.3vw,32px)/1.1 Bagel,sans-serif}.goalrow span{font-weight:700;font-variant-numeric:tabular-nums}
+.goalbox .meter{height:14px;border-radius:7px;background:#f0d6ea;overflow:hidden}
+.goalbox .meter i{display:block;height:100%;width:0;border-radius:7px;background:var(--p);transition:width .6s cubic-bezier(.3,1.3,.5,1)}
+.goalbox .btn{justify-self:start;margin-top:4px}
+.goalbox p{margin:0;font-size:15px;min-height:22px;color:#5a3d5b}
+.faq .more{margin-top:24px}
+@media(prefers-reduced-motion:reduce){.goalbox .meter i{transition:none}}

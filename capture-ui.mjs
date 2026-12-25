@@ -14,11 +14,12 @@ const server = createServer(async (q, r) => {
 const browser = await chromium.launch(), page = await browser.newPage({ deviceScaleFactor: 3, viewport: { width: 500, height: 800 } });
 await page.goto(`http://localhost:${server.address().port}/`); await page.waitForFunction(() => document.title === 'ok'); await page.waitForTimeout(400);
 // etapa em que encaixa, deslocamento [x, y, z, giro], cor da borda e raio
-const plan = { bar: ['c1', [0.1, 0.55, 1.0, 0.03], '#fff3fa', 20], balance: ['c1', [-0.35, 0.3, 1.9, -0.05], '#f5c8f0', 28], bonus: ['c2', [0.3, 0, 1.5, 0.06], '#f5c8f0', 24], tip: ['c3', [-0.3, -0.25, 1.9, -0.05], '#f5c8f0', 24], nav: ['c3', [0.15, -0.5, 1.1, 0.04], '#f6e4f4', 22] };
+const plan = { scene: ['c1', [0.1, 0.5, 1.2, 0.03], '#ffe9f8', 24], balance: ['c1', [-0.35, 0.2, 1.9, -0.05], '#f5c8f0', 28], week: ['c2', [0.3, 0, 1.5, 0.05], '#fde7f9', 24], goal: ['c3', [-0.3, -0.25, 1.9, -0.04], '#fde7f9', 24], nav: ['c3', [0.15, -0.5, 1.1, 0.04], '#f6e4f4', 22] };
 const out = [];
 for (const [name, [stage, drift, color, r]] of Object.entries(plan)) {
   const el = page.locator(`[data-cap=${name}]`), b = await el.boundingBox(), o = await page.locator('.screen').boundingBox();
   await el.screenshot({ path: new URL(`./assets/ui/${name}.png`, import.meta.url).pathname, omitBackground: true });
+  if (name !== 'nav' && b.y + b.height > o.y + o.height - 78) console.warn(`${name} fica fora da tela inicial: y=${Math.round(b.y - o.y)} h=${Math.round(b.height)}`);
   out.push({ name, stage, drift, color, r, x: b.x - o.x, y: b.y - o.y, w: b.width, h: b.height, src: `assets/ui/${name}.png` });
 }
 await writeFile(new URL('./js/ui-parts.js', import.meta.url), `// Gerado por capture-ui.mjs. Não edite à mão.\nexport const UI_PARTS = ${JSON.stringify(out, null, 1)};\n`);
