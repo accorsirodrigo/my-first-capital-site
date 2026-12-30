@@ -3,9 +3,6 @@ import { installPager } from './pager.js';
 import { icon } from './icons.js';
 import { createChildPhone, createFamilyPhone } from './phones.js';
 
-/* Quando a página da loja ou a lista de espera existir, preencha aqui e o botão aparece no final do site. */
-const CTA = { url: '', label: 'Quero usar com a minha família' };
-
 const $ = (s) => document.querySelector(s);
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const root = document.documentElement;
@@ -232,14 +229,6 @@ function noWebGL() {
   root.classList.add('no-gl'); $('#experimente .pin').append(childEl, familyEl);
   child.draw(); $('#sky').style.background = '#4fc0fa';
 }
-
-if (CTA.url) Object.assign($('#cta'), { href: CTA.url, textContent: CTA.label, hidden: false });
-if (CTA.url) $('#share').classList.add('line');
-$('#share').addEventListener('click', async () => {
-  const url = location.href.split('#')[0];
-  try { await navigator.clipboard.writeText(url); $('#share-msg').textContent = 'Link copiado. É só colar na conversa.'; } catch { $('#share-msg').textContent = 'Não deu para copiar. O link está na barra do navegador.'; }
-  world?.pop(8);
-});
 
 (async () => {
   try {

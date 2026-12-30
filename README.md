@@ -34,7 +34,7 @@ As palavras seguem o glossário do app (`docs/glossario.md`) e a descrição par
 
 **Tema escuro:** existe só nas telas do app, com as cores de `AppColors.dark`. A pessoa troca no botão sol/lua ao lado dos celulares; na cena final as telas escurecem sozinhas.
 
-**Botão de conversão:** preencha `CTA.url` no topo de `js/main.js` com o link da loja ou da lista de espera. Enquanto estiver vazio, o botão não aparece.
+**Testadores:** o botão "Seja testador" (topo das duas páginas) e "Quero testar antes de todo mundo" (final) levam à página do app no Google Play. Para trocar o endereço, procure `play.google.com` nos dois HTML.
 
 **Publicar:** GitHub Pages, em Settings > Pages > Deploy from a branch > `main` / root. Endereço: https://accorsirodrigo.github.io/my-first-capital-site/
 

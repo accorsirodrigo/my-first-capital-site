@@ -30,7 +30,7 @@ small{font-size:14px}
 .btn:hover{transform:translateY(-2px);box-shadow:0 7px 0 #00000038}.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #00000038}
 .btn.line{background:#fff;color:var(--ink)!important}.btn.small{min-height:44px;padding:0 20px;font-size:15px}
 .btn[hidden]{display:none}
-.night .top .btn,.end .btn{background:var(--gold);color:var(--ink)!important}.end .btn.line{background:#fff}.night :focus-visible{outline-color:var(--gold)}
+.night .top .btn,.end .btn,.top .tester{background:var(--gold);color:var(--ink)!important}.end .btn.line{background:#fff}.night :focus-visible{outline-color:var(--gold)}
 .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
 .scene{height:var(--vh,100svh);position:relative}
 .pin{position:relative;height:var(--vh,100svh);display:flex;align-items:center;padding:84px max(20px,4vw) 32px}
@@ -66,7 +66,7 @@ dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 
 details{border-bottom:2px solid #42234326;padding:4px 0}summary{cursor:pointer;font-weight:800;font-size:19px;padding:16px 36px 16px 0;list-style:none;position:relative}
 summary::-webkit-details-marker{display:none}summary::after{content:"+";position:absolute;right:4px;top:8px;font:400 30px/1.2 Bagel;color:var(--p)}details[open] summary::after{content:"–"}details p{padding:0 0 18px;max-width:60ch}
 .end .pin{flex-direction:column;justify-content:flex-start;text-align:center;padding-top:11svh}.end .copy{width:min(92vw,760px)}.end .copy p{margin-inline:auto}.end .acts{justify-content:center}
-.end footer a{color:inherit}.end footer{margin-top:auto;align-self:center;font-size:14px;font-weight:700;color:var(--ink);background:#fffc;border-radius:20px;padding:6px 16px}
+.end .fine{font-size:15px;opacity:.85;margin-top:14px}.end footer a{color:inherit}.end footer{margin-top:auto;align-self:center;font-size:14px;font-weight:700;color:var(--ink);background:#fffc;border-radius:20px;padding:6px 16px}
 
 /* Retrato e telas estreitas: texto em cima, 3D embaixo */
 @media(max-aspect-ratio:11/10){
@@ -115,3 +115,4 @@ summary::-webkit-details-marker{display:none}summary::after{content:"+";position
 .goalbox p{margin:0;font-size:15px;min-height:22px;color:#5a3d5b}
 .faq .more{margin-top:24px}
 @media(prefers-reduced-motion:reduce){.goalbox .meter i{transition:none}}
+@media(max-width:400px){.top .tester{min-height:44px;padding:0 13px;font-size:14px}.top .brand{font-size:16px!important}.top .brand img{width:34px;height:34px}}
